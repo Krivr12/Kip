@@ -48,15 +48,15 @@ Legend: `[ ]` todo · `[x]` done · **P0** = launch blocker · **P1** = should s
 ---
 
 ## Milestone 3 — Review Session (Days 11–18)
-- [ ] **P0** Integrate `ts-fsrs`; build daily queue (due + new limit)
-- [ ] **P0** Card view: tap or `Space` to flip
-- [ ] **P0** Grade buttons (Again / Hard / Good / Easy) **shown only after flip**, with interval previews
-- [ ] **P0** Persist card state and write a review log on every grade
-- [ ] **P0** Progress bar, remaining count, exit
-- [ ] **P0** Session complete screen (count, time, accuracy, sleeping Kip)
-- [ ] **P1** Undo last review
-- [ ] **P1** Keyboard shortcuts (`Space`, `1–4`) and swipe gestures
-- [ ] **P1** Edit card and suspend card from review
+- [x] **P0** Integrate `ts-fsrs`; build daily queue (due + new limit)
+- [x] **P0** Card view: tap or `Space` to flip
+- [x] **P0** Grade buttons (Again / Hard / Good / Easy) **shown only after flip**, with interval previews
+- [x] **P0** Persist card state and write a review log on every grade
+- [x] **P0** Progress bar, remaining count, exit
+- [x] **P0** Session complete screen (count, time, accuracy, sleeping Kip)
+- [x] **P1** Undo last review
+- [x] **P1** Keyboard shortcuts (`Space`, `1–4`) and swipe gestures
+- [x] **P1** Edit card and suspend card from review
 - [ ] **P1** Retention presets (Chill 85 / Standard 90 / Exam 95) in settings
 - [ ] **P1** Daily new-card and review limits
 - [ ] **P2** Type-the-answer mode with typo-tolerant matching

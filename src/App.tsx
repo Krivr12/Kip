@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { BackButton } from "./ui/BackButton";
-import { primaryButton, secondaryButton } from "./ui/buttons";
 import { DeckScreen } from "./ui/DeckScreen";
 import { HomeScreen } from "./ui/HomeScreen";
 import { ImportScreen } from "./ui/ImportScreen";
+import { ReviewScreen } from "./ui/ReviewScreen";
 
 /** Simple in-memory navigation. Replaced by the tab bar and real screens in Milestone 4. */
 type View =
@@ -38,27 +37,8 @@ export function App() {
   }
 
   if (view.name === "review") {
-    // Placeholder until the review session exists (Milestone 3).
     return (
-      <div className="flex min-h-dvh flex-col bg-background">
-        <header className="pt-safe px-inset">
-          <div className="flex items-center gap-2 py-2">
-            <BackButton onClick={home} />
-            <h1 className="text-h2 font-bold">Review</h1>
-          </div>
-        </header>
-        <main className="flex-1 space-y-3 px-inset">
-          <p className="rounded-card bg-surface p-4 text-body shadow-card">
-            Your deck is saved. The review session arrives in the next milestone.
-          </p>
-          <button type="button" onClick={() => setView({ name: "deck", deckId: view.deckId })} className={primaryButton}>
-            Open deck
-          </button>
-          <button type="button" onClick={home} className={secondaryButton}>
-            Home
-          </button>
-        </main>
-      </div>
+      <ReviewScreen deckId={view.deckId} onExit={() => setView({ name: "deck", deckId: view.deckId })} />
     );
   }
 

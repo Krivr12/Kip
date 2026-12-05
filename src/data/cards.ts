@@ -75,3 +75,14 @@ export async function deleteCard(cardId: string): Promise<void> {
     await db.decks.update(card.deckId, { updatedAt: now });
   });
 }
+
+/** Suspended cards stay in the deck but are left out of the daily queue. */
+export async function suspendCard(cardId: string): Promise<void> {
+  const now = Date.now();
+  await db.transaction("rw", db.decks, db.cards, async () => {
+    const card = await db.cards.get(cardId);
+    if (!card) throw new Error("Card not found.");
+    await db.cards.update(cardId, { status: "suspended", updatedAt: now });
+    await db.decks.update(card.deckId, { updatedAt: now });
+  });
+}
