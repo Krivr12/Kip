@@ -1,59 +1,57 @@
 import { useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { DeckScreen } from "./ui/DeckScreen";
+import { DecksScreen } from "./ui/DecksScreen";
 import { HomeScreen } from "./ui/HomeScreen";
 import { ImportScreen } from "./ui/ImportScreen";
 import { ReviewScreen } from "./ui/ReviewScreen";
+import { SettingsScreen } from "./ui/SettingsScreen";
+import { StatsScreen } from "./ui/StatsScreen";
+import { TabBar, type Tab } from "./ui/TabBar";
 
-/** Simple in-memory navigation. Replaced by the tab bar and real screens in Milestone 4. */
-type View =
-  | { name: "home" }
-  | { name: "import" }
-  | { name: "deck"; deckId: string }
-  | { name: "review"; deckId: string };
+/** A full-screen flow opened over a tab. Going back returns to that tab. */
+type Overlay = { name: "import" } | { name: "deck"; deckId: string } | { name: "review"; deckId: string };
 
+/** Simple in-memory navigation: one active tab, plus an optional full-screen flow on top. */
 export function App() {
-  const [view, setView] = useState<View>({ name: "home" });
+  const [tab, setTab] = useState<Tab>("home");
+  const [overlay, setOverlay] = useState<Overlay | null>(null);
   const {
     needRefresh: [needRefresh],
     offlineReady: [offlineReady],
     updateServiceWorker,
   } = useRegisterSW();
 
-  const home = () => setView({ name: "home" });
+  const close = () => setOverlay(null);
+  const openDeck = (deckId: string) => setOverlay({ name: "deck", deckId });
+  const openReview = (deckId: string) => setOverlay({ name: "review", deckId });
+  const openImport = () => setOverlay({ name: "import" });
 
-  if (view.name === "import") {
-    return <ImportScreen onBack={home} onCreated={(deckId) => setView({ name: "review", deckId })} />;
+  if (overlay?.name === "import") {
+    return <ImportScreen onBack={close} onCreated={openReview} />;
   }
-
-  if (view.name === "deck") {
-    return (
-      <DeckScreen
-        deckId={view.deckId}
-        onBack={home}
-        onStudy={() => setView({ name: "review", deckId: view.deckId })}
-      />
-    );
+  if (overlay?.name === "deck") {
+    return <DeckScreen deckId={overlay.deckId} onBack={close} onStudy={() => openReview(overlay.deckId)} />;
   }
-
-  if (view.name === "review") {
-    return (
-      <ReviewScreen deckId={view.deckId} onExit={() => setView({ name: "deck", deckId: view.deckId })} />
-    );
+  if (overlay?.name === "review") {
+    return <ReviewScreen deckId={overlay.deckId} onExit={() => openDeck(overlay.deckId)} />;
   }
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="pt-safe px-inset">
-        <h1 className="py-4 text-h2 font-bold">Kip</h1>
-      </header>
-
-      <HomeScreen
-        onImport={() => setView({ name: "import" })}
-        onOpenDeck={(deckId) => setView({ name: "deck", deckId })}
-        onReview={(deckId) => setView({ name: "review", deckId })}
-        offlineReady={offlineReady}
-      />
+      {tab === "home" && (
+        <HomeScreen
+          onImport={openImport}
+          onOpenDeck={openDeck}
+          onReview={openReview}
+          onSeeAll={() => setTab("decks")}
+          onOpenSettings={() => setTab("settings")}
+          offlineReady={offlineReady}
+        />
+      )}
+      {tab === "decks" && <DecksScreen onImport={openImport} onOpenDeck={openDeck} />}
+      {tab === "stats" && <StatsScreen />}
+      {tab === "settings" && <SettingsScreen />}
 
       {needRefresh && (
         <div className="px-inset pb-4">
@@ -66,10 +64,7 @@ export function App() {
           </button>
         </div>
       )}
-
-      <nav aria-label="Main" className="pb-safe bg-surface text-caption font-medium text-nav-inactive">
-        <div className="flex h-16 items-center justify-center">Tab bar placeholder</div>
-      </nav>
+      <TabBar active={tab} onSelect={setTab} onImport={openImport} />
     </div>
   );
 }
