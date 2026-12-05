@@ -33,3 +33,9 @@ Single backtrack file for all tasks and conversations. Newest entries at the bot
 - **Done:** Branch `chore/app-icon`. Regenerated `public/pwa-192.png`, `pwa-512.png`, `pwa-maskable-512.png`, `apple-touch-icon.png` and new `public/favicon.png` from the new icon. Removed `public/favicon.svg`; updated `index.html` and `vite.config.ts` to use `favicon.png`. Build passes.
 - **Decisions / Assumptions confirmed:** Used the full image, including its black border, for all sizes (the artwork sits inside the maskable safe zone). `theme_color` and `background_color` are still `#F2F2F2`.
 - **Open questions / Next:** The black border may look heavy on the iPhone home screen. A version without the border, or with the rounded square filling the canvas, would be a one-line regenerate. After merging, redeploy and remove/re-add the home-screen app, because iOS caches the old icon.
+
+## 2026-12-05 — Updated icon, Milestone 0 verification
+- **Request:** Regenerate icons from the re-edited `assets/app-icon.png`; verify Milestone 0.
+- **Done:** Branch `chore/app-icon-v2`. New icon is 1254×1166 on white with no border. Cropped to a 1166 square for 192/512/180/favicon; maskable is the fox at 72% centered on white. `npm run build` and `tsc` pass. Checked: `base: "./"`, `viewport-fit=cover`, `pt-safe`/`pb-safe` on header and tab bar, `dvh`, Dexie v1 schema (4 tables), PWA manifest + service worker (22 precached files), `platform.ts`, tokens.
+- **Decisions / Assumptions confirmed:** Not verified on a device: iPhone install, offline behavior, notch/home indicator, and the Vercel deploy. Those are the "Done when" checks for Milestone 0.
+- **Open questions / Next:** Tick the deploy task in TASKS.md after the iPhone test passes. `theme_color`/`background_color` are still `#F2F2F2`.
