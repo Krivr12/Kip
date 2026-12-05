@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Grade } from "ts-fsrs";
 import { suspendCard } from "../data/cards";
 import {
+  buildCramQueue,
   buildQueue,
+  CRAM_WEAK_RUN,
+  cramHint,
+  cramOutcome,
   formatInterval,
   getReviewLimits,
   gradeCard,
@@ -15,7 +19,7 @@ import { db, type Card } from "../db/db";
 import { BackButton } from "./BackButton";
 import { CardSheet } from "./CardSheet";
 import { primaryButton, secondaryButton } from "./buttons";
-import { UndoIcon } from "./icons";
+import { BoltIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 interface Props {
   deckId: string;
@@ -31,6 +35,23 @@ interface UndoStep {
   rating: Grade;
 }
 
+type Mode = "normal" | "cram";
+
+/** One reversible step. Grades in normal mode are undone in the database; everything else restores a snapshot. */
+type HistoryEntry =
+  | { kind: "grade"; step: UndoStep }
+  | {
+      kind: "queue";
+      queue: Card[];
+      completed: number;
+      reviewed: number;
+      again: number;
+      streaks: [string, number][];
+    };
+
+/** How long the CRAM MODE ACTIVATED overlay stays up before it dismisses itself. */
+const CRAM_INTRO_MS = 3200;
+
 const GRADES: { rating: Grade; label: string }[] = [
   { rating: 1, label: "Again" },
   { rating: 2, label: "Hard" },
@@ -39,15 +60,21 @@ const GRADES: { rating: Grade; label: string }[] = [
 ];
 
 /** Screen quadrants shown while dragging a card. Left = miss, right = recalled; top = Again/Easy, bottom = Hard/Good. */
-const QUADRANTS: { rating: Grade; label: string; position: string }[] = [
-  { rating: 1, label: "Again", position: "items-start justify-start pt-24" },
-  { rating: 4, label: "Easy", position: "items-start justify-end pt-24" },
-  { rating: 2, label: "Hard", position: "items-end justify-start pb-24" },
-  { rating: 3, label: "Good", position: "items-end justify-end pb-24" },
+const QUADRANTS: { rating: Grade; label: string; activeTint: string }[] = [
+  { rating: 1, label: "Again", activeTint: "bg-grade-again/25" },
+  { rating: 4, label: "Easy", activeTint: "bg-grade-easy/25" },
+  { rating: 2, label: "Hard", activeTint: "bg-grade-hard/25" },
+  { rating: 3, label: "Good", activeTint: "bg-grade-good/25" },
 ];
 
 /** Finger travel in px before a touch counts as a drag instead of a tap. */
 const DRAG_START_PX = 12;
+
+/** Touch must stay put this long (ms) to pick the card up. Moving sooner scrolls the answer instead. */
+const HOLD_MS = 180;
+
+/** Finger travel in px during the hold that counts as a scroll, not a hold. */
+const HOLD_SLOP_PX = 8;
 
 /** Which grade the screen position falls in: top-left Again, top-right Easy, bottom-left Hard, bottom-right Good. */
 function quadrantAt(x: number, y: number): Grade {
@@ -75,7 +102,8 @@ function formatDuration(ms: number): string {
 
 /**
  * One deck's review session. Progress is saved after every grade, so leaving mid-session loses nothing.
- * Tap the card to show the answer, then drag it into a screen quadrant to grade it.
+ * Tap the card to show the answer. Then hold it for a moment and drag it into a screen quadrant to grade it;
+ * moving straight away scrolls a long answer instead.
  * Keys: Space flips, 1–4 grade.
  */
 export function ReviewScreen({ deckId, onExit }: Props) {
@@ -86,18 +114,33 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   const [completed, setCompleted] = useState(0);
   const [reviewed, setReviewed] = useState(0);
   const [again, setAgain] = useState(0);
-  const [undoStep, setUndoStep] = useState<UndoStep | null>(null);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [mode, setMode] = useState<Mode>("normal");
+  const [cramIntro, setCramIntro] = useState(false);
   const [editing, setEditing] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const busyRef = useRef(false);
+  /** Consecutive Good answers per card in the current cram session. */
+  const streaks = useRef(new Map<string, number>());
   const shownAt = useRef(Date.now());
   const startedAt = useRef(Date.now());
   const [drag, setDrag] = useState<Drag | null>(null);
+  const holdTimer = useRef<number | undefined>(undefined);
+  const holdOrigin = useRef<{ x: number; y: number } | null>(null);
+  const lastPoint = useRef({ x: 0, y: 0 });
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const pickedUp = useRef(false);
 
   const current = queue[0];
+
+  function clearHold() {
+    window.clearTimeout(holdTimer.current);
+    holdTimer.current = undefined;
+    holdOrigin.current = null;
+  }
 
   function beginBusy(): boolean {
     if (busyRef.current) return false;
@@ -147,7 +190,34 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     setFlipped(true);
   }
 
+  function snapshot(): HistoryEntry {
+    return { kind: "queue", queue, completed, reviewed, again, streaks: [...streaks.current] };
+  }
+
+  /** Cram answers only reorder this session. They never touch the FSRS schedule or the review log. */
+  function cramGrade(rating: Grade) {
+    if (!current) return;
+    const outcome = cramOutcome(rating, streaks.current.get(current.id) ?? 0);
+    setHistory((h) => [...h, snapshot()]);
+    streaks.current.set(current.id, outcome.streak);
+    setReviewed((n) => n + 1);
+    if (rating === 1) setAgain((n) => n + 1);
+    if (outcome.offset === null) setCompleted((n) => n + 1);
+    setQueue((q) => {
+      const rest = q.slice(1);
+      if (outcome.offset === null) return rest;
+      const at = Math.min(outcome.offset, rest.length);
+      return [...rest.slice(0, at), q[0], ...rest.slice(at)];
+    });
+    setFlipped(false);
+    shownAt.current = Date.now();
+  }
+
   async function grade(rating: Grade) {
+    if (mode === "cram") {
+      if (flipped && !busyRef.current) cramGrade(rating);
+      return;
+    }
     if (!current || !flipped || !limits || !beginBusy()) return;
     setError("");
     try {
@@ -156,7 +226,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
       // Learning cards due soon come back later in this same session.
       const learning = result.card.state === 1 || result.card.state === 3;
       const requeue = learning && result.card.due <= now + LEARNING_WINDOW_MS;
-      setUndoStep({ before: result.before, logId: result.log.id, rating });
+      setHistory((h) => [...h, { kind: "grade", step: { before: result.before, logId: result.log.id, rating } }]);
       setReviewed((n) => n + 1);
       setCompleted((n) => n + 1);
       if (rating === 1) setAgain((n) => n + 1);
@@ -170,22 +240,86 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     }
   }
 
-  async function undo() {
-    if (!undoStep || !beginBusy()) return;
+  /** Reverse the last step: undo a saved grade, or restore the queue as it was before a skip or cram answer. */
+  async function back() {
+    const last = history[history.length - 1];
+    if (!last || !beginBusy()) return;
     setError("");
     try {
-      await undoReview(undoStep.before, undoStep.logId);
-      const restored = undoStep.before;
-      setQueue((q) => [restored, ...q.filter((c) => c.id !== restored.id)]);
-      setReviewed((n) => n - 1);
-      setCompleted((n) => n - 1);
-      if (undoStep.rating === 1) setAgain((n) => n - 1);
-      setUndoStep(null);
+      if (last.kind === "grade") {
+        const { step } = last;
+        await undoReview(step.before, step.logId);
+        const restored = step.before;
+        setQueue((q) => [restored, ...q.filter((c) => c.id !== restored.id)]);
+        setReviewed((n) => n - 1);
+        setCompleted((n) => n - 1);
+        if (step.rating === 1) setAgain((n) => n - 1);
+      } else {
+        setQueue(last.queue);
+        setCompleted(last.completed);
+        setReviewed(last.reviewed);
+        setAgain(last.again);
+        streaks.current = new Map(last.streaks);
+      }
+      setHistory((h) => h.slice(0, -1));
       setFlipped(false);
       setScreen("review");
       shownAt.current = Date.now();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not undo. Try again.");
+      setError(err instanceof Error ? err.message : "Could not go back. Try again.");
+    } finally {
+      endBusy();
+    }
+  }
+
+  /** Move to the next card without grading. The skipped card goes to the back of the queue. */
+  function skip() {
+    if (queue.length < 2 || busyRef.current) return;
+    setHistory((h) => [...h, snapshot()]);
+    setQueue((q) => [...q.slice(1), q[0]]);
+    setFlipped(false);
+    shownAt.current = Date.now();
+  }
+
+  function resetSession(next: Mode, cards: Card[]) {
+    setMode(next);
+    setQueue(cards);
+    setHistory([]);
+    streaks.current = new Map();
+    setCompleted(0);
+    setReviewed(0);
+    setAgain(0);
+    setFlipped(false);
+    startedAt.current = Date.now();
+    shownAt.current = Date.now();
+    setScreen(cards.length === 0 ? "empty" : "review");
+  }
+
+  async function startCram() {
+    if (!beginBusy()) return;
+    setError("");
+    try {
+      const cards = await buildCramQueue(deckId);
+      if (cards.length === 0) {
+        setError("This deck has no active cards to cram.");
+        return;
+      }
+      resetSession("cram", cards);
+      setCramIntro(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start cram mode.");
+    } finally {
+      endBusy();
+    }
+  }
+
+  async function exitCram() {
+    if (!limits || !beginBusy()) return;
+    setError("");
+    try {
+      resetSession("normal", await buildQueue(deckId, limits, Date.now()));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not leave cram mode.");
     } finally {
       endBusy();
     }
@@ -198,7 +332,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
       await suspendCard(current.id);
       setQueue((q) => q.filter((c) => c.id !== current.id));
       setCompleted((n) => n + 1);
-      setUndoStep(null);
+      setHistory([]);
       setFlipped(false);
       shownAt.current = Date.now();
     } catch (err) {
@@ -213,17 +347,41 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     if (!current) return;
     const id = current.id;
     const fresh = await db.cards.get(id);
-    if (fresh) setQueue((q) => q.map((c) => (c.id === id ? fresh : c)));
-    else {
+    if (fresh) {
+      setQueue((q) => q.map((c) => (c.id === id ? fresh : c)));
+      setHistory((h) =>
+        h.map((e) => (e.kind === "queue" ? { ...e, queue: e.queue.map((c) => (c.id === id ? fresh : c)) } : e)),
+      );
+    } else {
       setQueue((q) => q.filter((c) => c.id !== id));
+      setHistory([]);
       setFlipped(false);
       shownAt.current = Date.now();
     }
   }
 
+  // Once the card is picked up, stop the browser from scrolling under the finger.
+  // Needs a non-passive native listener; React's onTouchMove is passive.
+  useEffect(() => {
+    const el = sceneRef.current;
+    if (!el) return;
+    const block = (e: TouchEvent) => {
+      if (pickedUp.current && e.cancelable) e.preventDefault();
+    };
+    el.addEventListener("touchmove", block, { passive: false });
+    return () => el.removeEventListener("touchmove", block);
+  });
+
+  // The cram overlay dismisses itself; a tap dismisses it sooner.
+  useEffect(() => {
+    if (!cramIntro) return;
+    const t = window.setTimeout(() => setCramIntro(false), CRAM_INTRO_MS);
+    return () => window.clearTimeout(t);
+  }, [cramIntro]);
+
   // Keyboard: Space flips, 1–4 grade once the answer is visible.
   useEffect(() => {
-    if (screen !== "review" || editing) return;
+    if (screen !== "review" || editing || cramIntro) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest?.("input, textarea, select, [contenteditable]")) return;
@@ -233,6 +391,12 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           e.preventDefault();
           flip();
         }
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        void back();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        skip();
       } else if (flipped && ["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
         void grade(Number(e.key) as Grade);
@@ -252,17 +416,23 @@ export function ReviewScreen({ deckId, onExit }: Props) {
         <BackButton onClick={onExit} label="Exit review" icon="close" />
         {screen === "review" && (
           <>
-            <p className="text-body font-semibold tabular-nums" aria-label={`Card ${position} of ${total}`}>
-              {position} / {total}
-            </p>
+            <div className="text-center">
+              <p className="text-body font-semibold tabular-nums" aria-label={`Card ${position} of ${total}`}>
+                {position} / {total}
+              </p>
+              {mode === "cram" && <p className="text-caption font-semibold uppercase text-text-secondary">Cram mode</p>}
+            </div>
             <button
               type="button"
-              onClick={undo}
-              disabled={!undoStep || busy}
-              aria-label="Undo last review"
-              className="-mr-3 flex size-11 shrink-0 items-center justify-center rounded-pill text-icon-primary disabled:text-text-tertiary"
+              onClick={() => void (mode === "cram" ? exitCram() : startCram())}
+              disabled={busy}
+              aria-pressed={mode === "cram"}
+              aria-label={mode === "cram" ? "Leave cram mode" : "Start cram mode"}
+              className={`-mr-3 flex size-11 shrink-0 items-center justify-center rounded-pill disabled:opacity-50 ${
+                mode === "cram" ? "bg-action-primary text-action-primary-text" : "text-icon-primary"
+              }`}
             >
-              <UndoIcon />
+              <BoltIcon />
             </button>
           </>
         )}
@@ -298,7 +468,9 @@ export function ReviewScreen({ deckId, onExit }: Props) {
         {header}
         <main className="flex flex-1 flex-col items-center justify-center gap-4 px-inset pb-6 text-center">
           <img src={assetUrl("kip-sleeping.png")} alt="" className="size-44" />
-          <h1 className="text-h2 font-bold">{isDone ? "Session complete" : "Nothing due right now"}</h1>
+          <h1 className="text-h2 font-bold">
+            {isDone ? (mode === "cram" ? "Cram complete" : "Session complete") : "Nothing due right now"}
+          </h1>
           {isDone ? (
             <>
               <dl className="grid w-full grid-cols-3 gap-2 rounded-card bg-surface p-4 shadow-card">
@@ -309,14 +481,23 @@ export function ReviewScreen({ deckId, onExit }: Props) {
                   value={reviewed === 0 ? "–" : `${Math.round(((reviewed - again) / reviewed) * 100)}%`}
                 />
               </dl>
-              <p className="text-body text-text-secondary">Kip is sleeping. Sleep helps your memory settle.</p>
+              <p className="text-body text-text-secondary">
+                {mode === "cram"
+                  ? "Your review schedule was not changed. Come back when cards are due."
+                  : "Kip is sleeping. Sleep helps your memory settle."}
+              </p>
             </>
           ) : (
             <p className="text-body text-text-secondary">New and due cards in this deck will show up here later.</p>
           )}
-          {undoStep && isDone && (
-            <button type="button" onClick={undo} disabled={busy} className={secondaryButton}>
-              Undo last review
+          {history.length > 0 && isDone && (
+            <button type="button" onClick={() => void back()} disabled={busy} className={secondaryButton}>
+              Go back one step
+            </button>
+          )}
+          {mode === "normal" && (
+            <button type="button" onClick={() => void startCram()} disabled={busy} className={secondaryButton}>
+              Cram this deck
             </button>
           )}
           <button type="button" onClick={onExit} className={`${primaryButton} max-w-sm`}>
@@ -331,6 +512,11 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   if (!current || !limits) return null;
 
   const preview = previewIntervals(current, limits.retention, Date.now());
+  /** Sub-label for a grade: the next interval, or in cram mode where the card goes in this session. */
+  const hint = (rating: Grade) =>
+    mode === "cram" ? cramHint(rating, streaks.current.get(current.id) ?? 0) : formatInterval(preview[rating]);
+  const lastEntry = history[history.length - 1];
+  const backLabel = lastEntry?.kind === "grade" ? "Undo last review" : "Previous card";
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -352,16 +538,40 @@ export function ReviewScreen({ deckId, onExit }: Props) {
             onClick={flipped ? undefined : flip}
             onPointerDown={(e) => {
               if (!flipped || busy) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              setDrag({ startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, released: false });
+              const { clientX: x, clientY: y, pointerId, pointerType } = e;
+              const el = e.currentTarget;
+              const pickUp = () => {
+                holdTimer.current = undefined;
+                pickedUp.current = true;
+                try {
+                  el.setPointerCapture(pointerId);
+                } catch {
+                  // The pointer is already gone; the release handler cleans up.
+                }
+                const at = lastPoint.current;
+                setDrag({ startX: x, startY: y, x: at.x, y: at.y, released: false });
+              };
+              holdOrigin.current = { x, y };
+              lastPoint.current = { x, y };
+              // A mouse has no scroll gesture to conflict with, so it picks the card up at once.
+              if (pointerType === "mouse") pickUp();
+              else holdTimer.current = window.setTimeout(pickUp, HOLD_MS);
             }}
             onPointerMove={(e) => {
               const x = e.clientX;
               const y = e.clientY;
+              lastPoint.current = { x, y };
+              const origin = holdOrigin.current;
+              if (holdTimer.current !== undefined && origin && Math.hypot(x - origin.x, y - origin.y) > HOLD_SLOP_PX) {
+                // Moved before the hold finished: the user is scrolling, so the card is never picked up.
+                clearHold();
+              }
               setDrag((d) => (d && !d.released ? { ...d, x, y } : d));
             }}
             onPointerUp={(e) => {
+              clearHold();
               if (!drag || drag.released) return;
+              pickedUp.current = false;
               const moved = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) >= DRAG_START_PX;
               if (!moved) {
                 setDrag(null);
@@ -370,8 +580,15 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               setDrag({ ...drag, x: e.clientX, y: e.clientY, released: true });
               void grade(quadrantAt(e.clientX, e.clientY)).finally(() => setDrag(null));
             }}
-            onPointerCancel={() => setDrag((d) => (d?.released ? d : null))}
-            className={`flip-scene flex flex-1 select-none ${flipped ? "touch-none" : "touch-pan-y"}`}
+            onPointerCancel={() => {
+              // The browser fires this when it takes the touch for scrolling.
+              clearHold();
+              pickedUp.current = false;
+              setDrag((d) => (d?.released ? d : null));
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+            ref={sceneRef}
+            className="flip-scene flex flex-1 touch-pan-y select-none"
           >
             {/* Keyed so each new card mounts face-up; otherwise the next answer would show while flipping back. */}
             <div key={`${current.id}:${reviewed}:${completed}`} className="flip-inner w-full" data-flipped={flipped}>
@@ -400,13 +617,22 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           <div role="group" aria-label="Grade this card" className="sr-only">
             {GRADES.map(({ rating, label }) => (
               <button key={rating} type="button" onClick={() => void grade(rating)} disabled={busy}>
-                {label}, next review in {formatInterval(preview[rating])}
+                {label}, {mode === "cram" ? hint(rating) : `next review in ${hint(rating)}`}
               </button>
             ))}
           </div>
         )}
 
         <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => void back()}
+            disabled={busy || history.length === 0}
+            aria-label={backLabel}
+            className="flex min-h-11 w-12 shrink-0 items-center justify-center rounded-row bg-surface-secondary text-icon-primary disabled:text-text-tertiary"
+          >
+            <ChevronLeftIcon />
+          </button>
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -423,6 +649,15 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           >
             Suspend
           </button>
+          <button
+            type="button"
+            onClick={skip}
+            disabled={busy || queue.length < 2}
+            aria-label="Next card"
+            className="flex min-h-11 w-12 shrink-0 items-center justify-center rounded-row bg-surface-secondary text-icon-primary disabled:text-text-tertiary"
+          >
+            <ChevronRightIcon />
+          </button>
         </div>
         {error && <p role="alert" className="text-body-sm text-text-secondary">{error}</p>}
       </main>
@@ -434,7 +669,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           drag && !drag.released ? "opacity-100" : "opacity-0"
         }`}
       >
-        {QUADRANTS.map(({ rating, label, position }) => {
+        {QUADRANTS.map(({ rating, label, activeTint }) => {
           const active =
             !!drag &&
             !drag.released &&
@@ -443,18 +678,53 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           return (
             <div
               key={rating}
-              className={`flex px-inset transition-colors duration-100 ${position} ${
-                active ? "bg-text-primary/15" : "bg-text-primary/[0.03]"
+              className={`flex items-center justify-center px-inset transition-colors duration-100 ${
+                active ? activeTint : "bg-text-primary/[0.03]"
               }`}
             >
               <div className={`text-center ${active ? "text-text-primary" : "text-text-tertiary"}`}>
                 <p className="text-h3 font-semibold">{label}</p>
-                <p className="text-caption font-medium tabular-nums">{formatInterval(preview[rating])}</p>
+                <p className="text-caption font-medium tabular-nums">{hint(rating)}</p>
               </div>
             </div>
           );
         })}
       </div>
+
+      {cramIntro && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cram mode activated"
+          onClick={() => setCramIntro(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-action-primary text-action-primary-text"
+        >
+          <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="cram-rays size-[200vmax] shrink-0" />
+          </div>
+          <div aria-hidden className="cram-flash pointer-events-none absolute inset-0 bg-action-primary-text" />
+          <div className="cram-shake relative flex flex-col items-center gap-6 px-inset text-center">
+            <div className="relative size-48">
+              <span aria-hidden className="cram-ring absolute inset-0 rounded-pill border-2 border-action-primary-text" />
+              <span
+                aria-hidden
+                className="cram-ring cram-ring-late absolute inset-0 rounded-pill border-2 border-action-primary-text"
+              />
+              <BoltIcon className="cram-bolt size-48" />
+            </div>
+            <h2 className="text-h1 font-bold uppercase">
+              <span className="cram-word cram-word-1">Cram</span>{" "}
+              <span className="cram-word cram-word-2">mode</span>{" "}
+              <span className="cram-word cram-word-3">activated</span>
+            </h2>
+            <p className="cram-copy max-w-xs text-body opacity-80">
+              Every card in this deck will appear, weakest first. Easy cards are mixed in after every {CRAM_WEAK_RUN}{" "}
+              harder ones. Your review schedule won't change.
+            </p>
+            <p className="cram-tap text-caption">Tap to start</p>
+          </div>
+        </div>
+      )}
 
       {editing && (
         <CardSheet

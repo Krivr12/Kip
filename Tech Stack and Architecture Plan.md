@@ -40,7 +40,7 @@ Because Kip runs entirely on-device, the architecture eliminates backend latency
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    PRESENTATION LAYER (UI)                      │
-│   Minimalist Review Screen · Keyboard & Swipe Controls · Kip    │
+│   Minimalist Review Screen · Keyboard & Drag-to-Grade Controls · Kip    │
 └───────────────────────────────┬─────────────────────────────────┘
                                 │
         ┌───────────────────────┼───────────────────────┐
@@ -88,11 +88,11 @@ Features competitors lock behind subscriptions, rebuilt cleanly client-side:
 * **100% Offline & Ad-Free:** Zero ads, zero trackers, instant load times.
 
 ### B. Modern Anki Capabilities
-* **FSRS Review Queue:** Daily due-card queue with simple 4-button grading (*Again, Hard, Good, Easy*) and a simple retention preset (*Chill 85%*, *Standard 90%*, *Exam 95%*).
+* **FSRS Review Queue:** Daily due-card queue with drag-to-grade quadrants (*Again, Hard, Good, Easy*) and a simple retention preset (*Chill 85%*, *Standard 90%*, *Exam 95%*).
 * **Cram / Missed-Cards Mode:** Drill failed or tagged cards before an exam without corrupting long-term FSRS intervals.
 * **Cloze Deletions:** Wrap text in `{{brackets}}` to generate fill-in-the-blank cards instantly.
 * **Local Image Occlusion (v2):** Upload diagrams (anatomy, maps, charts) and draw boxes over labels using HTML Canvas.
-* **Speed-First Controls:** Desktop keyboard shortcuts (`Space` to flip, `1–4` to grade) and one-handed mobile swipe gestures.
+* **Speed-First Controls:** Desktop keyboard shortcuts (`Space` to flip, `1–4` to grade) and one-handed mobile drag-to-grade quadrants.
 * **One-Click Backup:** Export/import the entire library as a single `.json` or `.csv` file.
 
 ### C. Smart PDF Uploads & Question Generation (Zero Server Cost)

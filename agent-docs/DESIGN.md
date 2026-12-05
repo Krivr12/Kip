@@ -17,7 +17,7 @@ The mockup shows five portrait screens (iPhone proportions, light theme only):
 | :--- | :--- |
 | Home | "Kip" title with settings icon; "Good morning!" greeting with a one-line subtitle; Kip reading a book; large due count ("12 cards due"); full-width dark pill **Start Review** with a play icon; one rounded row with a progress ring ("8 / 20 reviewed") and streak ("3 day streak"); exam countdown row with calendar icon and chevron; "Your decks" with "See all →" and compact deck rows; sleeping Kip with "All done for today! Sleep helps you remember." |
 | Your decks | Large title with a dark circular **+** button; search field; "Sort by" pill; deck rows with book icon, name, "N cards · N due", "Last studied" with clock icon, and chevron; empty state with Kip peeking over a card, "Paste your first deck", and a dark **Import Deck** pill. |
-| Review | Close (X) at left, "8 / 20" centered, undo at right; thin progress bar below; Kip peeking over the top edge of a large white card; centered question; "Tap for hint" with lightbulb; grading buttons (Again, Hard, Good, Easy) each with the interval below the label, in neutral gray (mockup shows a 2×2 grid; we keep one row); no bottom navigation. |
+| Review | Close (X) at left, "8 / 20" centered, undo at right; thin progress bar below; Kip peeking over the top edge of a large white card; centered question; "Tap for hint" with lightbulb; no grading buttons (the card is dragged into a screen quadrant to grade it, see section 12.3); Edit and Suspend buttons at the bottom; no bottom navigation. |
 | Create a deck | Back arrow and centered title; segmented control (Paste, CSV, PDF) with a dark selected pill; dashed drop/paste area with document icon ("Paste your deck here / or choose a file"); "Preview (3 cards)" with "See all →"; preview rows with a text icon, title, and two-line description; "Deck name" field; dark **Create Deck** pill. |
 | Stats | Segmented range control (7d, 30d, All); Kip with a bar-chart board; Retention Rate card with a large percentage, a small change chip, and a line chart; two metric cards (Total Reviews, Cards Studied); "By State" donut chart with a grayscale legend and counts; "Upcoming Reviews" list. |
 
@@ -31,7 +31,7 @@ Shared traits to reproduce:
 
 The mockup is a visual guide, not pixel-exact. Use the tokens in this document for exact colors, sizes, and radii.
 
-> Exception: the grading buttons stay a single row of four (section 12.3), not the 2×2 grid the mockup shows.
+> Exception: the review screen has no grading buttons. Grading is a drag into one of four screen quadrants (section 12.3).
 
 ---
 
@@ -125,7 +125,7 @@ The interface is grayscale. Color communicates hierarchy, state, and interaction
 - No gradients, glassmorphism, neon accents, colorful charts, or colorful status badges.
 - Semantic colors (accessibility or system feedback) are allowed only sparingly, only for the relevant state, and must not become an accent palette.
 - Contrast: WCAG AA minimum (4.5:1 for text).
-- Grading uses neutral grays with labels, not red/green (see section 12.3).
+- Grading quadrants are gray until highlighted; the highlighted one gets a soft red, orange, blue, or green tint with its label (see section 12.3).
 
 ---
 
@@ -316,12 +316,22 @@ Deck row: icon left, title and metadata (total cards, due cards, last studied) i
 ### 12.3 Review Session
 **Purpose:** keep attention on one card and make grading fast.
 
-Order: exit/close control → progress indicator and remaining count → deck label → optional small Kip studying pose → flashcard → hint or reveal instruction → four grading controls after reveal.
+Order: exit/close control → progress indicator and remaining count → deck label → optional small Kip studying pose → flashcard → Edit and Suspend buttons. There are no Show answer or grading buttons.
 
 - Card: white surface, 24 pt radius, centered content, comfortable padding. Question 22–26 pt semibold, supporting text 15–17 pt, line height 1.4–1.6. Large centered, tap to flip.
-- Grading: four equal-sized buttons (**Again**, **Hard**, **Good**, **Easy**), each showing its next interval below the label. Neutral gray surfaces with dark text. No red/green. Fixed at the bottom in a stable position so layout does not jump.
-- Behavior: tap or `Space` reveals the answer; `1–4` grade; swipe gestures on mobile; progressive hints only on request; undo, edit, suspend, and exit available without crowding the card.
+- Spacing: 16 pt between the progress bar and the top edge of the card.
+- Grading: after the answer is shown, the user drags the card into a screen quadrant and releases. Top-left **Again**, top-right **Easy**, bottom-left **Hard**, bottom-right **Good**. Left is "missed", right is "recalled".
+  - Quadrant overlay: appears when the card is picked up. It covers the whole screen, sits above the card, and ignores touches. Each quadrant's label and next interval sit in its center, on a very faint gray tint in a muted tone. The quadrant under the finger gets a soft color tint (Again red, Hard orange, Good blue, Easy green; tokens `grade-*`), darker text, and a bold label. Color appears only on the highlighted quadrant and is always paired with the label. This is the one place color is used in the core interface.
+  - Pick-up rule (touch): hold still for about 180 ms to pick the card up. Moving more than 8 px before then scrolls the answer instead and never grades. Once picked up, the page does not scroll. Mouse and pen pick up immediately.
+  - Release rule: a drag shorter than 12 px counts as a tap and does nothing. Otherwise the quadrant under the finger at release is the grade. The card stays at the drop point and fades while the grade is saved.
+  - Accessibility: four visually hidden buttons expose the same grades to screen readers. `1–4` keys also grade.
+- Behavior: tap or `Space` reveals the answer; hold and drag into a quadrant, or `1–4`, to grade; progressive hints only on request; undo, edit, suspend, and exit available without crowding the card.
 - Flip animation under 200 ms and never delays grading.
+- Header: close (X) at left, count centered (with "Cram mode" caption while cramming), lightning button at right. The lightning button replaces undo. It is filled dark while cram mode is on.
+- Bottom row: ‹ chevron, **Edit**, **Suspend**, › chevron. Left goes back one step (undoes the last saved grade, or restores the queue after a skip or cram answer). Right skips to the next card without grading and sends the skipped card to the back of the queue. Arrow keys do the same. Disabled chevrons use tertiary text.
+- Cram mode: tapping the lightning button shows a full-screen dark overlay with a very large lightning icon, "CRAM MODE ACTIVATED", and a short message. It dismisses on tap or after about 2.6 s. Cram includes every active card in the deck and never changes the FSRS schedule or review log.
+  - Order: weakest first (new, then learning/relearning, then by difficulty and lapses). One solid card (learned, no lapses, difficulty under 5) is slipped in after every 3 weaker ones.
+  - Answers: Again returns the card 3 cards later, Hard 6 later, Good 10 later (the second consecutive Good finishes it), Easy finishes it. Quadrant sub-labels show these ("3 cards later", "Done") instead of intervals.
 
 ### 12.4 Create Deck / Import
 **Purpose:** create a deck from existing notes as fast as possible.

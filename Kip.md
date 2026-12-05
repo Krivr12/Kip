@@ -8,7 +8,7 @@ Kip is an offline-first flashcard and active-recall app that uses the FSRS space
 - Calm, minimalist UI with the **Kip mascot** (states: idle, studying, correct, wrong, done for the day, sleeping).
 - No sign-up, onboarding quiz, loading spinners, ads, hearts, or paywalls.
 - One-handed mobile use. Respect safe areas (notch and home indicator).
-- Fast review: keyboard shortcuts on desktop, swipe gestures on mobile.
+- Fast review: keyboard shortcuts on desktop, drag-to-grade quadrants on mobile.
 
 ---
 
@@ -50,8 +50,9 @@ Kip is an offline-first flashcard and active-recall app that uses the FSRS space
 
 ### 1.6 Review Session (core screen)
 - Minimal card view: front, tap or `Space` to flip, back.
-- 4 grading buttons: **Again, Hard, Good, Easy**, with the next interval shown on each.
-- Swipe gestures and shortcuts (`Space`, `1–4`).
+- No Show answer or grading buttons. After the flip, hold the card and drag it into a screen quadrant to grade: top-left **Again**, top-right **Easy**, bottom-left **Hard**, bottom-right **Good**, with the next interval shown in each quadrant. A quick swipe scrolls a long answer instead.
+- Shortcuts (`Space`, `1–4`, `←` back, `→` skip). Chevron buttons go back one step or skip the card.
+- Cram mode (lightning button): all cards in the deck, weakest first with one solid card after every 3 weaker ones; Again/Hard/Good bring a card back later in the session; the FSRS schedule is never changed.
 - Progress bar, remaining count, undo, edit card, suspend, and exit.
 - Progressive hint button (first letters, word count, partial reveal).
 - Cloze cards render the blanks inline.
@@ -97,7 +98,7 @@ Kip is an offline-first flashcard and active-recall app that uses the FSRS space
 
 ### Study and scheduling
 - FSRS daily queue (difficulty, stability, retrievability) via `ts-fsrs`.
-- 4-button grading with interval preview.
+- Drag-to-grade quadrants (Again, Hard, Good, Easy) with interval preview.
 - Retention presets.
 - Exam countdown planner.
 - Cram mode that leaves FSRS data untouched.

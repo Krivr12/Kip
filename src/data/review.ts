@@ -210,3 +210,78 @@ export async function buildQueue(deckId: string, limits: ReviewLimits, now: numb
     .slice(0, newCap);
   return [...reviews, ...news];
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Cram mode: every active card in a deck, in one session. It never writes to the FSRS schedule or
+ * the review log, so cramming cannot distort long-term intervals. Ordering and repeats live here.
+ * ------------------------------------------------------------------------------------------- */
+
+/** A solid card is shown only after this many weaker cards. Pattern: weak, weak, weak, solid, ... */
+export const CRAM_WEAK_RUN = 3;
+
+/** Difficulty (FSRS scale 1–10) below which a learned, never-lapsed card counts as solid. */
+const SOLID_DIFFICULTY = 5;
+
+/** How many cards later a card returns in a cram session after each answer. `null` means done. */
+const CRAM_AGAIN_GAP = 3;
+const CRAM_HARD_GAP = 6;
+const CRAM_GOOD_GAP = 10;
+/** Consecutive Good answers needed to finish a card in cram. Easy finishes it at once. */
+const CRAM_GOOD_STREAK = 2;
+
+/** Learned, never lapsed, and easy for this student. These are the cards that can wait. */
+export function isSolid(card: Card): boolean {
+  return card.state === 2 && card.lapses === 0 && card.difficulty < SOLID_DIFFICULTY;
+}
+
+/** Higher = needs more work. Unseen cards first, then learning/relearning, then by difficulty and lapses. */
+function weakness(card: Card): number {
+  if (card.state === 0) return 100;
+  if (card.state === 1 || card.state === 3) return 50 + card.difficulty;
+  return card.difficulty + Math.min(card.lapses, 5) * 2;
+}
+
+/** Order cards for cramming: weakest first, with one solid card slipped in after every CRAM_WEAK_RUN weak ones. */
+export function orderForCram(cards: Card[]): Card[] {
+  const weak = cards
+    .filter((c) => !isSolid(c))
+    .sort((a, b) => weakness(b) - weakness(a) || a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  const solid = cards
+    .filter(isSolid)
+    .sort((a, b) => b.difficulty - a.difficulty || a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  const out: Card[] = [];
+  let w = 0;
+  let s = 0;
+  while (w < weak.length) {
+    for (let k = 0; k < CRAM_WEAK_RUN && w < weak.length; k++) out.push(weak[w++]);
+    if (s < solid.length) out.push(solid[s++]);
+  }
+  while (s < solid.length) out.push(solid[s++]);
+  return out;
+}
+
+export async function buildCramQueue(deckId: string): Promise<Card[]> {
+  const cards = await db.cards.where("deckId").equals(deckId).filter((c) => c.status === "active").toArray();
+  return orderForCram(cards);
+}
+
+/**
+ * What a cram answer does. `offset` is how many cards later the card returns (null = finished for this
+ * session). `streak` is the card's consecutive Good answers after this one.
+ */
+export function cramOutcome(rating: Grade, streak: number): { offset: number | null; streak: number } {
+  if (rating === 1) return { offset: CRAM_AGAIN_GAP, streak: 0 };
+  if (rating === 2) return { offset: CRAM_HARD_GAP, streak: 0 };
+  if (rating === 3) {
+    const next = streak + 1;
+    return next >= CRAM_GOOD_STREAK ? { offset: null, streak: next } : { offset: CRAM_GOOD_GAP, streak: next };
+  }
+  return { offset: null, streak: streak + 1 };
+}
+
+/** Quadrant sub-label in cram mode, e.g. "3 cards later" or "Done". */
+export function cramHint(rating: Grade, streak: number): string {
+  const { offset } = cramOutcome(rating, streak);
+  if (offset === null) return "Done";
+  return `${offset} cards later`;
+}
