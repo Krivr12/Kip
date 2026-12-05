@@ -39,3 +39,9 @@ Single backtrack file for all tasks and conversations. Newest entries at the bot
 - **Done:** Branch `chore/app-icon-v2`. New icon is 1254×1166 on white with no border. Cropped to a 1166 square for 192/512/180/favicon; maskable is the fox at 72% centered on white. `npm run build` and `tsc` pass. Checked: `base: "./"`, `viewport-fit=cover`, `pt-safe`/`pb-safe` on header and tab bar, `dvh`, Dexie v1 schema (4 tables), PWA manifest + service worker (22 precached files), `platform.ts`, tokens.
 - **Decisions / Assumptions confirmed:** Not verified on a device: iPhone install, offline behavior, notch/home indicator, and the Vercel deploy. Those are the "Done when" checks for Milestone 0.
 - **Open questions / Next:** Tick the deploy task in TASKS.md after the iPhone test passes. `theme_color`/`background_color` are still `#F2F2F2`.
+
+## 2026-12-05 — Milestone 0 complete
+- **Request:** Reported the iPhone test passed; deployed at https://kip-ecru.vercel.app/.
+- **Done:** Branch `chore/m0-complete`. Confirmed the live site returns 200 with the CSP headers, manifest, and `sw.js` (`no-cache`). Ticked the deploy task in `TASKS.md`; all Milestone 0 items are now done.
+- **Decisions / Assumptions confirmed:** User confirmed install on iPhone, offline, and safe areas work.
+- **Open questions / Next:** Milestone 1 (Data & Safety) is next. `main` still does not exist; Vercel is deploying `dev`.

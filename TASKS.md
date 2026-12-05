@@ -14,7 +14,7 @@ Legend: `[ ]` todo · `[x]` done · **P0** = launch blocker · **P1** = should s
 - [x] **P0** Add Dexie schema: `decks`, `cards`, `reviewLogs`, `settings`
 - [x] **P0** Add `vite-plugin-pwa` (manifest, icons, service worker, offline caching)
 - [x] **P0** Create `platform.ts` abstraction (haptics, share, file save) with web implementations
-- [ ] **P1** Deploy to Cloudflare Pages / Vercel; install on iPhone via Add to Home Screen
+- [x] **P1** Deploy to Cloudflare Pages / Vercel; install on iPhone via Add to Home Screen (https://kip-ecru.vercel.app)
 - [x] **P1** Set up design tokens (grays, radii, type scale; light theme only per DESIGN.md; dark mode later)
 
 **Done when:** Blank app installs on iPhone, works offline, respects notch and home indicator.
