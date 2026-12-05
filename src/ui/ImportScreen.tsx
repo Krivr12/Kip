@@ -3,6 +3,7 @@ import { createDeck } from "../data/decks";
 import { MAX_IMPORT_CHARS, parseCards, type DelimiterKind } from "../import/parseCards";
 import { BackButton } from "./BackButton";
 import { primaryButton, secondaryButton } from "./buttons";
+import { FileTextIcon, TypeIcon } from "./icons";
 
 interface Props {
   onBack: () => void;
@@ -82,30 +83,36 @@ export function ImportScreen({ onBack, onCreated }: Props) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="pt-safe px-inset">
-        <div className="flex items-center gap-2 py-2">
+        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center py-2">
           <BackButton onClick={onBack} />
-          <h1 className="text-h2 font-bold">Paste a deck</h1>
+          <h1 className="text-center text-h2 font-bold">Create a deck</h1>
         </div>
       </header>
 
       <main className="flex-1 space-y-4 px-inset pb-6">
         <div>
-          <label htmlFor="paste" className="text-label font-semibold text-text-secondary">
-            Paste your cards, one per line
-          </label>
-          <textarea
-            id="paste"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={"Mitosis\tCell division\nOsmosis - Water moving across a membrane"}
-            rows={7}
-            spellCheck={false}
-            autoCapitalize="off"
-            className="mt-1 block max-h-[40dvh] min-h-36 w-full resize-y rounded-input bg-surface p-4 text-text-primary placeholder:text-text-tertiary"
-          />
+          <div className="relative min-h-44 rounded-feature border-2 border-dashed border-surface-tertiary">
+            {text === "" && (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
+                <FileTextIcon className="mb-1 size-7" />
+                <p className="text-body font-semibold">Paste your deck here</p>
+                <p className="text-body-sm text-text-secondary">One card per line, e.g. Mitosis - Cell division</p>
+              </div>
+            )}
+            <textarea
+              id="paste"
+              aria-label="Paste your cards, one per line"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={7}
+              spellCheck={false}
+              autoCapitalize="off"
+              className="relative block max-h-[40dvh] min-h-44 w-full resize-y rounded-feature bg-transparent p-4 text-text-primary"
+            />
+          </div>
           <div className="mt-2">
             <button type="button" onClick={() => fileInput.current?.click()} className={secondaryButton}>
-              Choose a CSV, TSV or text file
+              or choose a CSV, TSV or text file
             </button>
             <input
               ref={fileInput}
@@ -169,15 +176,18 @@ export function ImportScreen({ onBack, onCreated }: Props) {
 
         {text.trim() !== "" && (
           <section aria-label="Preview" className="rounded-card bg-surface p-4 shadow-card">
-            <h2 className="text-h3 font-semibold" role="status">
-              {result.cards.length.toLocaleString()} {result.cards.length === 1 ? "card" : "cards"} ready
+            <h2 className="text-body font-semibold" role="status">
+              Preview ({result.cards.length.toLocaleString()} {result.cards.length === 1 ? "card" : "cards"})
             </h2>
             {result.cards.length > 0 && (
               <ul className="mt-3 space-y-2">
                 {result.cards.slice(0, PREVIEW_COUNT).map((c, i) => (
-                  <li key={i} className="rounded-row bg-surface-secondary p-3">
-                    <p className="break-words text-body font-semibold">{c.front}</p>
-                    <p className="mt-1 break-words text-body-sm text-text-secondary">{c.back}</p>
+                  <li key={i} className="flex gap-3 rounded-row bg-surface-secondary p-3">
+                    <TypeIcon className="mt-0.5 size-4 shrink-0 text-icon-secondary" />
+                    <div className="min-w-0">
+                      <p className="break-words text-body font-semibold">{c.front}</p>
+                      <p className="mt-0.5 line-clamp-2 break-words text-body-sm text-text-secondary">{c.back}</p>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -234,7 +244,7 @@ export function ImportScreen({ onBack, onCreated }: Props) {
 
       <div className="pb-safe sticky bottom-0 bg-background px-inset pt-2">
         <button type="button" onClick={create} disabled={!canCreate} className={`${primaryButton} mb-3`}>
-          {result.cards.length > 0 ? `Create deck with ${result.cards.length.toLocaleString()} cards` : "Create deck"}
+          {result.cards.length > 0 ? `Create Deck (${result.cards.length.toLocaleString()} cards)` : "Create Deck"}
         </button>
       </div>
     </div>

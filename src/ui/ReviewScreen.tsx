@@ -15,6 +15,7 @@ import { db, type Card } from "../db/db";
 import { BackButton } from "./BackButton";
 import { CardSheet } from "./CardSheet";
 import { primaryButton, secondaryButton } from "./buttons";
+import { UndoIcon } from "./icons";
 
 interface Props {
   deckId: string;
@@ -217,29 +218,41 @@ export function ReviewScreen({ deckId, onExit }: Props) {
 
   const total = completed + queue.length;
   const progress = total === 0 ? 100 : Math.round((completed / total) * 100);
+  const position = Math.min(completed + 1, total);
 
   const header = (
     <header className="pt-safe px-inset">
-      <div className="flex items-center gap-2 py-2">
-        <BackButton onClick={onExit} label="Exit review" />
-        {screen === "review" ? (
+      <div className="flex items-center justify-between py-2">
+        <BackButton onClick={onExit} label="Exit review" icon="close" />
+        {screen === "review" && (
           <>
-            <div
-              role="progressbar"
-              aria-label="Session progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progress}
-              className="h-2 flex-1 overflow-hidden rounded-pill bg-progress-track"
-            >
-              <div className="h-full rounded-pill bg-progress-fill" style={{ width: `${progress}%` }} />
-            </div>
-            <p className="shrink-0 text-body-sm font-medium tabular-nums text-text-secondary">
-              {queue.length} left
+            <p className="text-body font-semibold tabular-nums" aria-label={`Card ${position} of ${total}`}>
+              {position} / {total}
             </p>
+            <button
+              type="button"
+              onClick={undo}
+              disabled={!undoStep || busy}
+              aria-label="Undo last review"
+              className="-mr-3 flex size-11 shrink-0 items-center justify-center rounded-pill text-icon-primary disabled:text-text-tertiary"
+            >
+              <UndoIcon />
+            </button>
           </>
-        ) : null}
+        )}
       </div>
+      {screen === "review" && (
+        <div
+          role="progressbar"
+          aria-label="Session progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          className="h-1.5 overflow-hidden rounded-pill bg-progress-track"
+        >
+          <div className="h-full rounded-pill bg-progress-fill" style={{ width: `${progress}%` }} />
+        </div>
+      )}
     </header>
   );
 
@@ -350,14 +363,6 @@ export function ReviewScreen({ deckId, onExit }: Props) {
         )}
 
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={undo}
-            disabled={!undoStep || busy}
-            className="flex min-h-11 flex-1 items-center justify-center rounded-row bg-surface-secondary text-body-sm font-semibold disabled:opacity-50"
-          >
-            Undo
-          </button>
           <button
             type="button"
             onClick={() => setEditing(true)}
