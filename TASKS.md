@@ -22,12 +22,12 @@ Legend: `[ ]` todo · `[x]` done · **P0** = launch blocker · **P1** = should s
 ---
 
 ## Milestone 1 — Data & Safety (Days 3–5)
-- [ ] **P0** Request persistent storage with `navigator.storage.persist()` on first deck creation
-- [ ] **P0** Export full library to `.json` (one tap, native share sheet where available)
-- [ ] **P0** Import library from `.json` (merge or replace, with confirmation)
-- [ ] **P0** Backup nudge: banner after N new reviews or 7 days since last export
-- [ ] **P1** Export a single deck to CSV
-- [ ] **P1** "Clear all data" with double confirmation
+- [x] **P0** Request persistent storage with `navigator.storage.persist()` on first deck creation
+- [x] **P0** Export full library to `.json` (one tap, native share sheet where available)
+- [x] **P0** Import library from `.json` (merge or replace, with confirmation)
+- [x] **P0** Backup nudge: banner after N new reviews or 7 days since last export
+- [x] **P1** Export a single deck to CSV
+- [x] **P1** "Clear all data" with double confirmation
 
 **Done when:** Export, wipe data, import restores everything including FSRS state and review history.
 
