@@ -1,0 +1,242 @@
+import { useMemo, useRef, useState } from "react";
+import { createDeck } from "../data/decks";
+import { MAX_IMPORT_CHARS, parseCards, type DelimiterKind } from "../import/parseCards";
+import { BackButton } from "./BackButton";
+import { primaryButton, secondaryButton } from "./buttons";
+
+interface Props {
+  onBack: () => void;
+  onCreated: (deckId: string) => void;
+}
+
+const OPTIONS: { kind: DelimiterKind; label: string }[] = [
+  { kind: "auto", label: "Auto" },
+  { kind: "tab", label: "Tab" },
+  { kind: "comma", label: "Comma" },
+  { kind: "dash", label: "Dash" },
+  { kind: "colon", label: "Colon" },
+  { kind: "custom", label: "Custom" },
+];
+
+const DELIMITER_NAMES: Record<string, string> = {
+  tab: "tab",
+  comma: "comma",
+  dash: "dash",
+  colon: "colon",
+  custom: "custom separator",
+  json: "JSON",
+};
+
+const PREVIEW_COUNT = 5;
+const ISSUES_SHOWN = 5;
+
+export function ImportScreen({ onBack, onCreated }: Props) {
+  const [text, setText] = useState("");
+  const [delimiter, setDelimiter] = useState<DelimiterKind>("auto");
+  const [custom, setCustom] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const result = useMemo(
+    () => parseCards(text, { delimiter, customDelimiter: custom }),
+    [text, delimiter, custom],
+  );
+
+  const errors = result.issues.filter((i) => i.severity === "error");
+  const warnings = result.issues.filter((i) => i.severity === "warning");
+  const canCreate = result.cards.length > 0 && name.trim() !== "" && !busy && !(delimiter === "custom" && !custom);
+
+  async function onFile(file: File | undefined) {
+    if (fileInput.current) fileInput.current.value = "";
+    if (!file) return;
+    setError("");
+    if (file.size > MAX_IMPORT_CHARS) {
+      setError("That file is too large to import at once (limit 2 MB). Split it into smaller files.");
+      return;
+    }
+    try {
+      setText(await file.text());
+    } catch {
+      setError("Couldn't read that file.");
+      return;
+    }
+    const ext = file.name.split(".").pop()?.toLowerCase();
+    setDelimiter(ext === "tsv" ? "tab" : ext === "csv" ? "comma" : "auto");
+    if (!name.trim()) setName(file.name.replace(/\.[^.]+$/, "").slice(0, 200));
+  }
+
+  async function create() {
+    setBusy(true);
+    setError("");
+    try {
+      const deck = await createDeck(name, result.cards);
+      onCreated(deck.id);
+    } catch {
+      setError("Couldn't create the deck. Nothing was saved.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="pt-safe px-inset">
+        <div className="flex items-center gap-2 py-2">
+          <BackButton onClick={onBack} />
+          <h1 className="text-h2 font-bold">Paste a deck</h1>
+        </div>
+      </header>
+
+      <main className="flex-1 space-y-4 px-inset pb-6">
+        <div>
+          <label htmlFor="paste" className="text-label font-semibold text-text-secondary">
+            Paste your cards, one per line
+          </label>
+          <textarea
+            id="paste"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={"Mitosis\tCell division\nOsmosis - Water moving across a membrane"}
+            rows={7}
+            spellCheck={false}
+            autoCapitalize="off"
+            className="mt-1 block max-h-[40dvh] min-h-36 w-full resize-y rounded-input bg-surface p-4 text-text-primary placeholder:text-text-tertiary"
+          />
+          <div className="mt-2">
+            <button type="button" onClick={() => fileInput.current?.click()} className={secondaryButton}>
+              Choose a CSV, TSV or text file
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".csv,.tsv,.txt,.md,.json,text/csv,text/tab-separated-values,text/plain,application/json"
+              className="hidden"
+              aria-label="Choose a file to import"
+              onChange={(e) => void onFile(e.target.files?.[0])}
+            />
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-baseline justify-between">
+            <span id="sep-label" className="text-label font-semibold text-text-secondary">
+              Separator
+            </span>
+            {text.trim() !== "" && (
+              <span className="text-caption text-text-secondary">
+                {delimiter === "auto" ? "Detected" : "Using"}: {DELIMITER_NAMES[result.delimiter]}
+              </span>
+            )}
+          </div>
+          <div role="radiogroup" aria-labelledby="sep-label" className="mt-2 flex flex-wrap gap-2">
+            {OPTIONS.map(({ kind, label }) => {
+              const selected = delimiter === kind;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setDelimiter(kind)}
+                  className={`min-h-11 rounded-pill px-4 text-label ${
+                    selected ? "bg-action-primary font-semibold text-action-primary-text" : "bg-surface-secondary font-medium text-text-primary"
+                  }`}
+                >
+                  {selected && <span aria-hidden="true">✓ </span>}
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          {delimiter === "custom" && (
+            <div className="mt-2">
+              <label htmlFor="custom-sep" className="sr-only">
+                Custom separator
+              </label>
+              <input
+                id="custom-sep"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value.slice(0, 10))}
+                placeholder="Type your separator, e.g. ;;"
+                autoCapitalize="off"
+                autoCorrect="off"
+                className="h-12 w-full rounded-input bg-surface px-4 placeholder:text-text-tertiary"
+              />
+            </div>
+          )}
+        </div>
+
+        {text.trim() !== "" && (
+          <section aria-label="Preview" className="rounded-card bg-surface p-4 shadow-card">
+            <h2 className="text-h3 font-semibold" role="status">
+              {result.cards.length.toLocaleString()} {result.cards.length === 1 ? "card" : "cards"} ready
+            </h2>
+            {result.cards.length > 0 && (
+              <ul className="mt-3 space-y-2">
+                {result.cards.slice(0, PREVIEW_COUNT).map((c, i) => (
+                  <li key={i} className="rounded-row bg-surface-secondary p-3">
+                    <p className="break-words text-body font-semibold">{c.front}</p>
+                    <p className="mt-1 break-words text-body-sm text-text-secondary">{c.back}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {result.cards.length > PREVIEW_COUNT && (
+              <p className="mt-2 text-body-sm text-text-secondary">
+                and {(result.cards.length - PREVIEW_COUNT).toLocaleString()} more
+              </p>
+            )}
+            {(errors.length > 0 || warnings.length > 0) && (
+              <ul className="mt-3 space-y-1 text-body-sm text-text-primary">
+                {errors.slice(0, ISSUES_SHOWN).map((issue, i) => (
+                  <li key={`e${i}`}>{issue.message}</li>
+                ))}
+                {errors.length > ISSUES_SHOWN && (
+                  <li className="text-text-secondary">
+                    and {(errors.length - ISSUES_SHOWN).toLocaleString()} more lines skipped. Try a different separator.
+                  </li>
+                )}
+                {warnings.map((issue, i) => (
+                  <li key={`w${i}`} className="text-text-secondary">
+                    {issue.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {result.cards.length === 0 && errors.length > 0 && (
+              <p className="mt-2 text-body-sm text-text-secondary">
+                Each line needs a term and an answer split by a separator. Pick one above if Auto guessed wrong.
+              </p>
+            )}
+          </section>
+        )}
+
+        <div>
+          <label htmlFor="deck-name" className="text-label font-semibold text-text-secondary">
+            Deck name
+          </label>
+          <input
+            id="deck-name"
+            value={name}
+            onChange={(e) => setName(e.target.value.slice(0, 200))}
+            placeholder="e.g. Biology chapter 3"
+            className="mt-1 h-12 w-full rounded-input bg-surface px-4 placeholder:text-text-tertiary"
+          />
+        </div>
+
+        {error && (
+          <p role="alert" className="text-body-sm text-text-primary">
+            {error}
+          </p>
+        )}
+      </main>
+
+      <div className="pb-safe sticky bottom-0 bg-background px-inset pt-2">
+        <button type="button" onClick={create} disabled={!canCreate} className={`${primaryButton} mb-3`}>
+          {result.cards.length > 0 ? `Create deck with ${result.cards.length.toLocaleString()} cards` : "Create deck"}
+        </button>
+      </div>
+    </div>
+  );
+}

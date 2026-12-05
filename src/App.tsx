@@ -1,28 +1,66 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { getBackupStatus, type BackupStatus } from "./data/backup";
-import { db } from "./db/db";
-import { BackupBanner } from "./ui/BackupBanner";
-import { DataPanel } from "./ui/DataPanel";
+import { BackButton } from "./ui/BackButton";
+import { primaryButton, secondaryButton } from "./ui/buttons";
+import { DeckScreen } from "./ui/DeckScreen";
+import { HomeScreen } from "./ui/HomeScreen";
+import { ImportScreen } from "./ui/ImportScreen";
 
-/** Temporary shell. Real screens and the tab bar arrive in Milestone 4. */
+/** Simple in-memory navigation. Replaced by the tab bar and real screens in Milestone 4. */
+type View =
+  | { name: "home" }
+  | { name: "import" }
+  | { name: "deck"; deckId: string }
+  | { name: "review"; deckId: string };
+
 export function App() {
-  const [deckCount, setDeckCount] = useState<number | null>(null);
-  const [backup, setBackup] = useState<BackupStatus>({});
+  const [view, setView] = useState<View>({ name: "home" });
   const {
     needRefresh: [needRefresh],
     offlineReady: [offlineReady],
     updateServiceWorker,
   } = useRegisterSW();
 
-  const refresh = useCallback(async () => {
-    setDeckCount(await db.decks.count());
-    setBackup(await getBackupStatus());
-  }, []);
+  const home = () => setView({ name: "home" });
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  if (view.name === "import") {
+    return <ImportScreen onBack={home} onCreated={(deckId) => setView({ name: "review", deckId })} />;
+  }
+
+  if (view.name === "deck") {
+    return (
+      <DeckScreen
+        deckId={view.deckId}
+        onBack={home}
+        onStudy={() => setView({ name: "review", deckId: view.deckId })}
+      />
+    );
+  }
+
+  if (view.name === "review") {
+    // Placeholder until the review session exists (Milestone 3).
+    return (
+      <div className="flex min-h-dvh flex-col bg-background">
+        <header className="pt-safe px-inset">
+          <div className="flex items-center gap-2 py-2">
+            <BackButton onClick={home} />
+            <h1 className="text-h2 font-bold">Review</h1>
+          </div>
+        </header>
+        <main className="flex-1 space-y-3 px-inset">
+          <p className="rounded-card bg-surface p-4 text-body shadow-card">
+            Your deck is saved. The review session arrives in the next milestone.
+          </p>
+          <button type="button" onClick={() => setView({ name: "deck", deckId: view.deckId })} className={primaryButton}>
+            Open deck
+          </button>
+          <button type="button" onClick={home} className={secondaryButton}>
+            Home
+          </button>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -30,20 +68,14 @@ export function App() {
         <h1 className="py-4 text-h2 font-bold">Kip</h1>
       </header>
 
-      <main className="flex-1 space-y-3 px-inset pb-6">
-        {backup.nudge && <BackupBanner reason={backup.nudge} onChanged={refresh} />}
+      <HomeScreen
+        onImport={() => setView({ name: "import" })}
+        onOpenDeck={(deckId) => setView({ name: "deck", deckId })}
+        offlineReady={offlineReady}
+      />
 
-        <section className="rounded-card bg-surface p-4 shadow-card">
-          <h2 className="text-h3 font-semibold">Setup complete</h2>
-          <p className="mt-1 text-body text-text-secondary">
-            Database ready{deckCount !== null ? ` · ${deckCount} decks` : ""}
-            {offlineReady ? " · Works offline" : ""}
-          </p>
-        </section>
-
-        <DataPanel lastExportAt={backup.lastExportAt} onChanged={refresh} />
-
-        {needRefresh && (
+      {needRefresh && (
+        <div className="px-inset pb-4">
           <button
             type="button"
             onClick={() => updateServiceWorker(true)}
@@ -51,13 +83,10 @@ export function App() {
           >
             Update available. Tap to refresh
           </button>
-        )}
-      </main>
+        </div>
+      )}
 
-      <nav
-        aria-label="Main"
-        className="pb-safe bg-surface text-caption font-medium text-nav-inactive"
-      >
+      <nav aria-label="Main" className="pb-safe bg-surface text-caption font-medium text-nav-inactive">
         <div className="flex h-16 items-center justify-center">Tab bar placeholder</div>
       </nav>
     </div>
