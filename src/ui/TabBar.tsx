@@ -1,0 +1,61 @@
+import type { ReactNode } from "react";
+import { BarChartIcon, HomeIcon, LayersIcon, PlusIcon, SettingsIcon } from "./icons";
+
+export type Tab = "home" | "decks" | "stats" | "settings";
+
+interface Props {
+  active: Tab;
+  onSelect: (tab: Tab) => void;
+  onImport: () => void;
+}
+
+const ITEMS: { tab: Tab; label: string; icon: ReactNode }[] = [
+  { tab: "home", label: "Home", icon: <HomeIcon className="size-[22px]" /> },
+  { tab: "decks", label: "Decks", icon: <LayersIcon className="size-[22px]" /> },
+  { tab: "stats", label: "Stats", icon: <BarChartIcon className="size-[22px]" /> },
+  { tab: "settings", label: "Settings", icon: <SettingsIcon className="size-[22px]" /> },
+];
+
+/** Sticky bottom navigation (DESIGN.md section 12.0). The centre button starts a deck import. */
+export function TabBar({ active, onSelect, onImport }: Props) {
+  const item = ({ tab, label, icon }: (typeof ITEMS)[number]) => {
+    const selected = active === tab;
+    return (
+      <li key={tab} className="flex-1">
+        <button
+          type="button"
+          onClick={() => onSelect(tab)}
+          aria-current={selected ? "page" : undefined}
+          className={`flex min-h-16 w-full flex-col items-center justify-center gap-1 text-caption ${
+            selected ? "font-bold text-text-primary" : "font-medium text-nav-inactive"
+          }`}
+        >
+          {icon}
+          {label}
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <nav
+      aria-label="Main"
+      className="pb-safe sticky bottom-0 z-10 rounded-t-feature bg-surface shadow-floating"
+    >
+      <ul className="flex items-center px-2">
+        {ITEMS.slice(0, 2).map(item)}
+        <li className="flex flex-1 justify-center">
+          <button
+            type="button"
+            onClick={onImport}
+            aria-label="Import a deck"
+            className="flex size-12 items-center justify-center rounded-pill bg-action-primary text-action-primary-text"
+          >
+            <PlusIcon className="size-6" />
+          </button>
+        </li>
+        {ITEMS.slice(2).map(item)}
+      </ul>
+    </nav>
+  );
+}

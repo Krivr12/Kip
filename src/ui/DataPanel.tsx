@@ -28,7 +28,7 @@ type Dialog =
 const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: "medium" });
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
-/** Backup & data controls. Lives on the home screen until the Settings screen exists (Milestone 4). */
+/** Backup & data controls. Shown on the Settings screen. */
 export function DataPanel({ lastExportAt, onChanged }: Props) {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [persistence, setPersistence] = useState<StoragePersistence>("unsupported");
