@@ -6,7 +6,6 @@ import { primaryButton, secondaryButton } from "./buttons";
 import { DeckCarousel } from "./DeckCarousel";
 import { DeckStats } from "./DeckStats";
 import { MoreIcon, PlayIcon } from "./icons";
-import { useToast } from "./Toast";
 
 interface Props {
   deckId: string;
@@ -26,7 +25,7 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
   const [cards, setCards] = useState<Card[]>([]);
   const [visible, setVisible] = useState(PAGE);
   const [editing, setEditing] = useState<Card | "new" | null>(null);
-  const { show, toast } = useToast();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const load = useCallback(async () => {
     const [d, list] = await Promise.all([db.decks.get(deckId), db.cards.where("deckId").equals(deckId).toArray()]);
@@ -55,14 +54,28 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
       <header className="pt-safe px-inset">
         <div className="flex items-center justify-between py-2">
           <BackButton onClick={onBack} />
-          <button
-            type="button"
-            onClick={() => show("Functions will be added in the future")}
-            aria-label="More options"
-            className="-mr-3 flex size-11 items-center justify-center rounded-pill text-icon-primary"
-          >
-            <MoreIcon className="size-5" />
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="More options"
+              aria-expanded={menuOpen}
+              className="-mr-3 flex size-11 items-center justify-center rounded-pill text-icon-primary"
+            >
+              <MoreIcon className="size-5" />
+            </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+                <p
+                  role="status"
+                  className="popover-in absolute top-full right-0 z-50 mt-1 w-56 rounded-card bg-surface px-4 py-3 text-body-sm font-medium shadow-floating"
+                >
+                  Functions will be added in the future
+                </p>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -130,7 +143,6 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
           Study Deck
         </button>
       </div>
-      {toast}
 
       {editing && (
         <CardSheet

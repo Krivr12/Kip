@@ -56,3 +56,8 @@ Read this file at the start of every session and follow it on every prompt. It a
 - Route device features (haptics, share, files) through the platform abstraction module.
 - Do not add anything in the "Intentionally Excluded" list without asking.
 - Add tests only when the user asks for them.
+
+### 6. Token efficiency
+- Keep token use low. Read only the lines you need, and use grep or line ranges for large files.
+- When editing a file, change only the affected part with a targeted edit. Do not rewrite the whole file.
+- For [WORKLOG.md](./WORKLOG.md), only append new entries with `fs_append`. Never read or rewrite the whole file to add one.

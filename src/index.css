@@ -167,3 +167,7 @@ select {
 .sheet-panel { animation: sheet-up 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }
 .sheet-scrim.sheet-out { animation: scrim-out 220ms ease-in both; }
 .sheet-scrim.sheet-out .sheet-panel { animation: sheet-down 220ms ease-in both; }
+
+/* Small popover under a header button: fades and scales in from its top-right corner. */
+@keyframes popover-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+.popover-in { transform-origin: top right; animation: popover-in 160ms ease-out both; }
