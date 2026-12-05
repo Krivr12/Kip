@@ -1,0 +1,116 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+/*
+ * Design tokens from agent-docs/DESIGN.md (grayscale, light theme only).
+ * Tailwind v4 reads tokens from @theme instead of tailwind.config.
+ * Do not hard-code hex values in components; use these tokens.
+ */
+@theme {
+  --font-sans: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-background: #f2f2f2;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #ebebeb;
+  --color-surface-tertiary: #e3e3e3;
+
+  --color-text-primary: #171717;
+  --color-text-secondary: #737373;
+  --color-text-tertiary: #a0a0a0;
+
+  --color-icon-primary: #171717;
+  --color-icon-secondary: #737373;
+
+  --color-action-primary: #171717;
+  --color-action-primary-text: #ffffff;
+
+  --color-divider-subtle: #e8e8e8;
+  --color-progress-track: #e2e2e2;
+  --color-progress-fill: #242424;
+  --color-nav-inactive: #8a8a8a;
+
+  /* Type scale: size / line height */
+  --text-display: 32px;
+  --text-display--line-height: 38px;
+  --text-h1: 28px;
+  --text-h1--line-height: 34px;
+  --text-h2: 22px;
+  --text-h2--line-height: 28px;
+  --text-h3: 18px;
+  --text-h3--line-height: 24px;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+  --text-caption: 11px;
+  --text-caption--line-height: 14px;
+
+  /* 4 pt spacing scale; `p-5` etc. use --spacing, `inset` is the page inset */
+  --spacing: 4px;
+  --spacing-inset: 20px;
+
+  --radius-row: 16px;
+  --radius-input: 16px;
+  --radius-card: 20px;
+  --radius-feature: 24px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.035);
+  --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.08);
+}
+
+html,
+body,
+#root {
+  min-height: 100dvh;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inputs must be >= 16px so iOS Safari does not zoom on focus. */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Safe-area helpers (see DESIGN.md section 3) */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
