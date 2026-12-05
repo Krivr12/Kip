@@ -16,7 +16,7 @@ const ITEMS: { tab: Tab; label: string; icon: ReactNode }[] = [
   { tab: "settings", label: "Settings", icon: <SettingsIcon className="size-[22px]" /> },
 ];
 
-/** Sticky bottom navigation (DESIGN.md section 12.0). The centre button starts a deck import. */
+/** Floating pill navigation (DESIGN.md section 12.0), shaped like the Study Deck button. The centre button starts a deck import. */
 export function TabBar({ active, onSelect, onImport }: Props) {
   const item = ({ tab, label, icon }: (typeof ITEMS)[number]) => {
     const selected = active === tab;
@@ -40,9 +40,9 @@ export function TabBar({ active, onSelect, onImport }: Props) {
   return (
     <nav
       aria-label="Main"
-      className="pb-safe sticky bottom-0 z-10 rounded-t-feature bg-surface shadow-floating"
+      className="pointer-events-none sticky bottom-0 z-10 px-inset pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
     >
-      <ul className="flex items-center px-2">
+      <ul className="pointer-events-auto flex items-center rounded-pill bg-surface px-2 shadow-floating">
         {ITEMS.slice(0, 2).map(item)}
         <li className="flex flex-1 justify-center">
           <button

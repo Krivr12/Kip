@@ -287,7 +287,7 @@ Kip is a small white fox with a friendly, simple silhouette. It adds personality
 
 ### 12.0 Bottom navigation
 Five destinations: Home · Decks · Import (+) · Stats · Settings.
-- Fixed to the bottom of primary screens, background `#FFFFFF` with subtle separation.
+- Floats above the bottom of primary screens as a fully rounded pill (same shape as the Study Deck button), white with the floating shadow, 20 pt side inset, and 16 pt (or the safe area) below it. The canvas shows around it.
 - Height about 64–72 pt, excluding the home-indicator safe area.
 - Evenly distributed. Icon 20–22 pt. Label 10–11 pt, medium weight.
 - Active: `#171717`, stronger icon weight, dark label. Inactive: `#8A8A8A`.
