@@ -4,6 +4,7 @@ import { buildQueue, getReviewLimits } from "./review";
 export interface DeckRow {
   id: string;
   name: string;
+  createdAt: number;
   cardCount: number;
   dueCount: number;
 }
@@ -19,6 +20,7 @@ export async function loadDeckRows(): Promise<DeckRow[]> {
     list.map(async (d) => ({
       id: d.id,
       name: d.name,
+      createdAt: d.createdAt,
       cardCount: await db.cards.where("deckId").equals(d.id).count(),
       dueCount: (await buildQueue(d.id, limits, now)).length,
     })),
