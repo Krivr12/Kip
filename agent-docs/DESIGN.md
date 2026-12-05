@@ -17,7 +17,7 @@ The mockup shows five portrait screens (iPhone proportions, light theme only):
 | :--- | :--- |
 | Home | "Kip" title with settings icon; "Good morning!" greeting with a one-line subtitle; Kip reading a book; large due count ("12 cards due"); full-width dark pill **Start Review** with a play icon; one rounded row with a progress ring ("8 / 20 reviewed") and streak ("3 day streak"); exam countdown row with calendar icon and chevron; "Your decks" with "See all →" and compact deck rows; sleeping Kip with "All done for today! Sleep helps you remember." |
 | Your decks | Large title with a dark circular **+** button; search field; "Sort by" pill; deck rows with book icon, name, "N cards · N due", "Last studied" with clock icon, and chevron; empty state with Kip peeking over a card, "Paste your first deck", and a dark **Import Deck** pill. |
-| Review | Close (X) at left, "8 / 20" centered, undo at right; thin progress bar below; Kip peeking over the top edge of a large white card; centered question; "Tap for hint" with lightbulb; 2×2 grid of grading buttons (Again, Hard / Good, Easy), each with its interval below the label, in neutral gray; no bottom navigation. |
+| Review | Close (X) at left, "8 / 20" centered, undo at right; thin progress bar below; Kip peeking over the top edge of a large white card; centered question; "Tap for hint" with lightbulb; grading buttons (Again, Hard, Good, Easy) each with the interval below the label, in neutral gray (mockup shows a 2×2 grid; we keep one row); no bottom navigation. |
 | Create a deck | Back arrow and centered title; segmented control (Paste, CSV, PDF) with a dark selected pill; dashed drop/paste area with document icon ("Paste your deck here / or choose a file"); "Preview (3 cards)" with "See all →"; preview rows with a text icon, title, and two-line description; "Deck name" field; dark **Create Deck** pill. |
 | Stats | Segmented range control (7d, 30d, All); Kip with a bar-chart board; Retention Rate card with a large percentage, a small change chip, and a line chart; two metric cards (Total Reviews, Cards Studied); "By State" donut chart with a grayscale legend and counts; "Upcoming Reviews" list. |
 
@@ -31,7 +31,7 @@ Shared traits to reproduce:
 
 The mockup is a visual guide, not pixel-exact. Use the tokens in this document for exact colors, sizes, and radii.
 
-> Note: the mockup shows a Hard/Easy grid layout in Review. The four-button row in section 12.3 may be rendered as the 2×2 grid shown in the mockup.
+> Exception: the grading buttons stay a single row of four (section 12.3), not the 2×2 grid the mockup shows.
 
 ---
 
@@ -319,7 +319,7 @@ Deck row: icon left, title and metadata (total cards, due cards, last studied) i
 Order: exit/close control → progress indicator and remaining count → deck label → optional small Kip studying pose → flashcard → hint or reveal instruction → four grading controls after reveal.
 
 - Card: white surface, 24 pt radius, centered content, comfortable padding. Question 22–26 pt semibold, supporting text 15–17 pt, line height 1.4–1.6. Large centered, tap to flip.
-- Grading: four equal-sized buttons (**Again**, **Hard**, **Good**, **Easy**; 2×2 grid per `assets/mockup.png`), each showing its next interval below the label. Neutral gray surfaces with dark text. No red/green. Fixed at the bottom in a stable position so layout does not jump.
+- Grading: four equal-sized buttons (**Again**, **Hard**, **Good**, **Easy**), each showing its next interval below the label. Neutral gray surfaces with dark text. No red/green. Fixed at the bottom in a stable position so layout does not jump.
 - Behavior: tap or `Space` reveals the answer; `1–4` grade; swipe gestures on mobile; progressive hints only on request; undo, edit, suspend, and exit available without crowding the card.
 - Flip animation under 200 ms and never delays grading.
 

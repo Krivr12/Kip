@@ -51,6 +51,7 @@ export function App() {
       <HomeScreen
         onImport={() => setView({ name: "import" })}
         onOpenDeck={(deckId) => setView({ name: "deck", deckId })}
+        onReview={(deckId) => setView({ name: "review", deckId })}
         offlineReady={offlineReady}
       />
 

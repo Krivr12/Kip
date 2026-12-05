@@ -3,6 +3,7 @@ import { db, type Card, type Deck } from "../db/db";
 import { BackButton } from "./BackButton";
 import { CardSheet } from "./CardSheet";
 import { primaryButton, secondaryButton } from "./buttons";
+import { PlayIcon } from "./icons";
 
 interface Props {
   deckId: string;
@@ -47,7 +48,7 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
         <div className="flex items-center gap-2 py-2">
           <BackButton onClick={onBack} />
           <div className="min-w-0">
-            <h1 className="break-words text-h2 font-bold">{deck?.name ?? ""}</h1>
+            <h1 className="break-words text-h1 font-bold">{deck?.name ?? ""}</h1>
             <p className="text-body-sm text-text-secondary">
               {cards.length.toLocaleString()} {cards.length === 1 ? "card" : "cards"}
             </p>
@@ -57,7 +58,8 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
 
       <main className="flex-1 space-y-4 px-inset pb-6">
         <div className="flex gap-2">
-          <button type="button" onClick={onStudy} disabled={cards.length === 0} className={primaryButton}>
+          <button type="button" onClick={onStudy} disabled={cards.length === 0} className={`${primaryButton} gap-2`}>
+            <PlayIcon className="size-4" />
             Study
           </button>
           <button type="button" onClick={() => setEditing("new")} className={secondaryButton}>
