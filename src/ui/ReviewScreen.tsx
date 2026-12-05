@@ -38,8 +38,33 @@ const GRADES: { rating: Grade; label: string }[] = [
   { rating: 4, label: "Easy" },
 ];
 
-/** Horizontal swipe distance in px that counts as a grade. */
-const SWIPE_PX = 60;
+/** Screen quadrants shown while dragging a card. Left = miss, right = recalled; top = Again/Easy, bottom = Hard/Good. */
+const QUADRANTS: { rating: Grade; label: string; position: string }[] = [
+  { rating: 1, label: "Again", position: "items-start justify-start pt-24" },
+  { rating: 4, label: "Easy", position: "items-start justify-end pt-24" },
+  { rating: 2, label: "Hard", position: "items-end justify-start pb-24" },
+  { rating: 3, label: "Good", position: "items-end justify-end pb-24" },
+];
+
+/** Finger travel in px before a touch counts as a drag instead of a tap. */
+const DRAG_START_PX = 12;
+
+/** Which grade the screen position falls in: top-left Again, top-right Easy, bottom-left Hard, bottom-right Good. */
+function quadrantAt(x: number, y: number): Grade {
+  const right = x >= window.innerWidth / 2;
+  const bottom = y >= window.innerHeight / 2;
+  if (bottom) return right ? 3 : 2;
+  return right ? 4 : 1;
+}
+
+/** An in-progress card drag. `released` keeps the card at the drop point while the grade is saved. */
+interface Drag {
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  released: boolean;
+}
 
 const assetUrl = (name: string) => `${import.meta.env.BASE_URL}${name}`;
 
@@ -50,7 +75,8 @@ function formatDuration(ms: number): string {
 
 /**
  * One deck's review session. Progress is saved after every grade, so leaving mid-session loses nothing.
- * Swipe left = Again, swipe right = Good (after the answer is shown). Keys: Space flips, 1–4 grade.
+ * Tap the card to show the answer, then drag it into a screen quadrant to grade it.
+ * Keys: Space flips, 1–4 grade.
  */
 export function ReviewScreen({ deckId, onExit }: Props) {
   const [screen, setScreen] = useState<Screen>("loading");
@@ -69,7 +95,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   const busyRef = useRef(false);
   const shownAt = useRef(Date.now());
   const startedAt = useRef(Date.now());
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
 
   const current = queue[0];
 
@@ -309,69 +335,75 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       {header}
-      <main className="flex flex-1 flex-col gap-4 px-inset pb-6">
+      <main className="flex flex-1 flex-col gap-4 px-inset pb-6 pt-4">
         <div
-          onClick={flipped ? undefined : flip}
-          onPointerDown={(e) => {
-            swipeStart.current = flipped ? { x: e.clientX, y: e.clientY } : null;
-          }}
-          onPointerUp={(e) => {
-            const start = swipeStart.current;
-            swipeStart.current = null;
-            if (!start) return;
-            const dx = e.clientX - start.x;
-            const dy = e.clientY - start.y;
-            if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.5) {
-              void grade(dx < 0 ? 1 : 3);
-            }
-          }}
-          onPointerCancel={() => {
-            swipeStart.current = null;
-          }}
-          className="flip-scene flex min-h-72 flex-1 touch-pan-y select-none"
+          className="flex min-h-72 flex-1"
+          style={
+            drag
+              ? {
+                  transform: `translate(${drag.x - drag.startX}px, ${drag.y - drag.startY}px) rotate(${(drag.x - drag.startX) * 0.03}deg)`,
+                  opacity: drag.released ? 0 : 1,
+                  transition: drag.released ? "opacity 150ms linear" : "none",
+                }
+              : { transition: "transform 200ms ease-out, opacity 150ms linear" }
+          }
         >
-          {/* Keyed so each new card mounts face-up; otherwise the next answer would show while flipping back. */}
-          <div key={`${current.id}:${reviewed}:${completed}`} className="flip-inner w-full" data-flipped={flipped}>
-            <div
-              aria-hidden={flipped}
-              className="flip-face absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
-            >
-              <p className="m-auto whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
-            </div>
-            <div
-              aria-hidden={!flipped}
-              className="flip-face flip-face-back absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
-            >
-              <div className="m-auto flex w-full flex-col items-center">
-                <p className="whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
-                <hr className="my-6 w-full border-divider-subtle" />
-                <p className="whitespace-pre-wrap break-words text-body text-text-secondary">{current.back}</p>
+          <div
+            onClick={flipped ? undefined : flip}
+            onPointerDown={(e) => {
+              if (!flipped || busy) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDrag({ startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, released: false });
+            }}
+            onPointerMove={(e) => {
+              const x = e.clientX;
+              const y = e.clientY;
+              setDrag((d) => (d && !d.released ? { ...d, x, y } : d));
+            }}
+            onPointerUp={(e) => {
+              if (!drag || drag.released) return;
+              const moved = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) >= DRAG_START_PX;
+              if (!moved) {
+                setDrag(null);
+                return;
+              }
+              setDrag({ ...drag, x: e.clientX, y: e.clientY, released: true });
+              void grade(quadrantAt(e.clientX, e.clientY)).finally(() => setDrag(null));
+            }}
+            onPointerCancel={() => setDrag((d) => (d?.released ? d : null))}
+            className={`flip-scene flex flex-1 select-none ${flipped ? "touch-none" : "touch-pan-y"}`}
+          >
+            {/* Keyed so each new card mounts face-up; otherwise the next answer would show while flipping back. */}
+            <div key={`${current.id}:${reviewed}:${completed}`} className="flip-inner w-full" data-flipped={flipped}>
+              <div
+                aria-hidden={flipped}
+                className="flip-face absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
+              >
+                <p className="m-auto whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
+              </div>
+              <div
+                aria-hidden={!flipped}
+                className="flip-face flip-face-back absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
+              >
+                <div className="m-auto flex w-full flex-col items-center">
+                  <p className="whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
+                  <hr className="my-6 w-full border-divider-subtle" />
+                  <p className="whitespace-pre-wrap break-words text-body text-text-secondary">{current.back}</p>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {flipped ? (
-          <div role="group" aria-label="Grade this card" className="grid grid-cols-4 gap-2">
+        {flipped && (
+          // Visually hidden so screen-reader and keyboard users can still grade without dragging.
+          <div role="group" aria-label="Grade this card" className="sr-only">
             {GRADES.map(({ rating, label }) => (
-              <button
-                key={rating}
-                type="button"
-                onClick={() => void grade(rating)}
-                disabled={busy}
-                className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-row bg-surface-secondary px-1 disabled:opacity-50"
-              >
-                <span className="text-body font-semibold">{label}</span>
-                <span className="text-caption font-medium tabular-nums text-text-secondary">
-                  {formatInterval(preview[rating])}
-                </span>
+              <button key={rating} type="button" onClick={() => void grade(rating)} disabled={busy}>
+                {label}, next review in {formatInterval(preview[rating])}
               </button>
             ))}
           </div>
-        ) : (
-          <button type="button" onClick={flip} className={primaryButton}>
-            Show answer
-          </button>
         )}
 
         <div className="flex gap-2">
@@ -394,6 +426,35 @@ export function ReviewScreen({ deckId, onExit }: Props) {
         </div>
         {error && <p role="alert" className="text-body-sm text-text-secondary">{error}</p>}
       </main>
+
+      {/* Quadrant overlay: faint until the card is dragged over a quadrant. Sits above the card, ignores touches. */}
+      <div
+        aria-hidden
+        className={`pointer-events-none fixed inset-0 z-30 grid grid-cols-2 grid-rows-2 gap-0.5 transition-opacity duration-150 ${
+          drag && !drag.released ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {QUADRANTS.map(({ rating, label, position }) => {
+          const active =
+            !!drag &&
+            !drag.released &&
+            Math.hypot(drag.x - drag.startX, drag.y - drag.startY) >= DRAG_START_PX &&
+            quadrantAt(drag.x, drag.y) === rating;
+          return (
+            <div
+              key={rating}
+              className={`flex px-inset transition-colors duration-100 ${position} ${
+                active ? "bg-text-primary/15" : "bg-text-primary/[0.03]"
+              }`}
+            >
+              <div className={`text-center ${active ? "text-text-primary" : "text-text-tertiary"}`}>
+                <p className="text-h3 font-semibold">{label}</p>
+                <p className="text-caption font-medium tabular-nums">{formatInterval(preview[rating])}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       {editing && (
         <CardSheet
