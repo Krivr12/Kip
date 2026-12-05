@@ -11,7 +11,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "prompt", // never reload mid-review; the user chooses (SECURITY.md §7)
-      includeAssets: ["apple-touch-icon.png", "favicon.svg"],
+      includeAssets: ["apple-touch-icon.png", "favicon.png"],
       manifest: {
         name: "Kip",
         short_name: "Kip",
