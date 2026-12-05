@@ -34,14 +34,14 @@ Legend: `[ ]` todo · `[x]` done · **P0** = launch blocker · **P1** = should s
 ---
 
 ## Milestone 2 — Import / Create Deck (Days 6–10)
-- [ ] **P0** Paste area with auto-detected delimiter (tab, comma, dash, custom override)
-- [ ] **P0** Live preview of parsed cards (count + first few)
-- [ ] **P0** Deck name field + Create Deck button; navigate straight into review
-- [ ] **P0** Handle Quizlet export format (tab between term/definition, newline between cards)
-- [ ] **P1** CSV/TSV file picker
-- [ ] **P1** Parse error states (empty lines, missing back, duplicate cards) with clear messages
-- [ ] **P1** Manual "Add card" and edit/delete card
-- [ ] **P2** Markdown and JSON import
+- [x] **P0** Paste area with auto-detected delimiter (tab, comma, dash, custom override)
+- [x] **P0** Live preview of parsed cards (count + first few)
+- [x] **P0** Deck name field + Create Deck button; navigate straight into review
+- [x] **P0** Handle Quizlet export format (tab between term/definition, newline between cards)
+- [x] **P1** CSV/TSV file picker
+- [x] **P1** Parse error states (empty lines, missing back, duplicate cards) with clear messages
+- [x] **P1** Manual "Add card" and edit/delete card
+- [x] **P2** Markdown and JSON import
 
 **Done when:** A 200-card Quizlet export becomes a deck in under 10 seconds with no errors.
 
