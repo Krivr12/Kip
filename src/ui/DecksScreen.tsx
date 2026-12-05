@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadDeckRows, type DeckRow } from "../data/deckRows";
 import { primaryButton } from "./buttons";
 import { DeckList } from "./DeckList";
-import { PlusIcon } from "./icons";
+import { ChevronDownIcon, PlusIcon, SearchIcon } from "./icons";
 
 interface Props {
   onImport: () => void;
@@ -11,9 +11,24 @@ interface Props {
 
 const assetUrl = (name: string) => `${import.meta.env.BASE_URL}${name}`;
 
-/** Decks tab: every deck, most recently updated first. Search and sort arrive later. */
+type SortKey = "date" | "name";
+const SORT_LABELS: Record<SortKey, string> = { date: "Date created", name: "Name" };
+
+/** Decks tab: search by deck name, sort by date created (newest first) or name. */
+
 export function DecksScreen({ onImport, onOpenDeck }: Props) {
   const [decks, setDecks] = useState<DeckRow[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortKey>("date");
+  const [sortOpen, setSortOpen] = useState(false);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase();
+    const list = (decks ?? []).filter((d) => d.name.toLocaleLowerCase().includes(q));
+    return list.sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) : b.createdAt - a.createdAt,
+    );
+  }, [decks, query, sort]);
 
   useEffect(() => {
     void loadDeckRows().then(setDecks);
@@ -35,6 +50,61 @@ export function DecksScreen({ onImport, onOpenDeck }: Props) {
         </div>
       </header>
       <main className="flex-1 px-inset pb-6">
+        {decks !== null && decks.length > 0 && (
+          <div className="mb-3">
+            <label className="flex min-h-11 items-center gap-2 rounded-pill bg-surface px-4 shadow-card">
+              <SearchIcon className="size-5 shrink-0 text-icon-secondary" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search decks..."
+                aria-label="Search deck names"
+                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-text-tertiary"
+              />
+            </label>
+            <div className="relative mt-3 w-fit">
+            <button
+              type="button"
+              onClick={() => setSortOpen((o) => !o)}
+              aria-label={`Sort decks, currently by ${SORT_LABELS[sort].toLowerCase()}`}
+              aria-expanded={sortOpen}
+              className="flex min-h-9 items-center gap-1 rounded-pill bg-surface px-3 text-body-sm font-medium shadow-card"
+            >
+              Sort by
+              <ChevronDownIcon className="size-4" />
+            </button>
+            {sortOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setSortOpen(false)} />
+                <div
+                  role="menu"
+                  aria-label="Sort by"
+                  className="absolute top-full left-0 z-50 mt-2 w-48 overflow-hidden rounded-card bg-surface py-1 shadow-floating"
+                >
+                  {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={sort === key}
+                      onClick={() => {
+                        setSort(key);
+                        setSortOpen(false);
+                      }}
+                      className={`flex min-h-11 w-full items-center px-4 text-left text-body ${
+                        sort === key ? "font-semibold" : "text-text-secondary"
+                      }`}
+                    >
+                      {SORT_LABELS[key]}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            </div>
+          </div>
+        )}
         {decks === null ? null : decks.length === 0 ? (
           <div className="flex flex-col items-center rounded-feature bg-surface p-6 text-center shadow-card">
             <img src={assetUrl("kip-waving.png")} alt="" className="h-28" />
@@ -44,8 +114,10 @@ export function DecksScreen({ onImport, onOpenDeck }: Props) {
               Import Deck
             </button>
           </div>
+        ) : visible.length === 0 ? (
+          <p className="py-8 text-center text-body-sm text-text-secondary">No decks match “{query.trim()}”.</p>
         ) : (
-          <DeckList decks={decks} onOpenDeck={onOpenDeck} />
+          <DeckList decks={visible} onOpenDeck={onOpenDeck} />
         )}
       </main>
     </div>

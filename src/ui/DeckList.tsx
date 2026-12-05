@@ -13,11 +13,11 @@ export function DeckList({ decks, onOpenDeck }: Props) {
   return (
     <ul className="space-y-2">
       {decks.map((d) => (
-        <li key={d.id}>
+        <li key={d.id} className="flex items-center rounded-card bg-surface shadow-card">
           <button
             type="button"
             onClick={() => onOpenDeck(d.id)}
-            className="flex min-h-16 w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left shadow-card"
+            className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left"
           >
             <BookOpenIcon className="size-6 shrink-0" />
             <span className="min-w-0 flex-1">
@@ -26,8 +26,8 @@ export function DeckList({ decks, onOpenDeck }: Props) {
                 {plural(d.cardCount, "card")} · {d.dueCount.toLocaleString()} due
               </span>
             </span>
-            <ChevronRightIcon className="size-5 shrink-0 text-icon-secondary" />
           </button>
+          <ChevronRightIcon className="mr-4 size-5 shrink-0 text-icon-secondary" />
         </li>
       ))}
     </ul>

@@ -328,15 +328,27 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           onPointerCancel={() => {
             swipeStart.current = null;
           }}
-          className="flex min-h-72 flex-1 touch-pan-y select-none flex-col items-center justify-center rounded-feature bg-surface p-6 text-center shadow-card"
+          className="flip-scene flex min-h-72 flex-1 touch-pan-y select-none"
         >
-          <p className="whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
-          {flipped && (
-            <>
-              <hr className="my-6 w-full border-divider-subtle" />
-              <p className="whitespace-pre-wrap break-words text-body text-text-secondary">{current.back}</p>
-            </>
-          )}
+          {/* Keyed so each new card mounts face-up; otherwise the next answer would show while flipping back. */}
+          <div key={`${current.id}:${reviewed}:${completed}`} className="flip-inner w-full" data-flipped={flipped}>
+            <div
+              aria-hidden={flipped}
+              className="flip-face absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
+            >
+              <p className="m-auto whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
+            </div>
+            <div
+              aria-hidden={!flipped}
+              className="flip-face flip-face-back absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
+            >
+              <div className="m-auto flex w-full flex-col items-center">
+                <p className="whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
+                <hr className="my-6 w-full border-divider-subtle" />
+                <p className="whitespace-pre-wrap break-words text-body text-text-secondary">{current.back}</p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {flipped ? (
