@@ -9,13 +9,13 @@ Legend: `[ ]` todo · `[x]` done · **P0** = launch blocker · **P1** = should s
 ---
 
 ## Milestone 0 — Setup (Days 1–2)
-- [ ] **P0** Init Vite + React + TS + Tailwind; set `base: "./"` in Vite config
-- [ ] **P0** Add `viewport-fit=cover`; apply `env(safe-area-inset-*)` to header and tab bar; use `dvh` units
-- [ ] **P0** Add Dexie schema: `decks`, `cards`, `reviewLogs`, `settings`
-- [ ] **P0** Add `vite-plugin-pwa` (manifest, icons, service worker, offline caching)
-- [ ] **P0** Create `platform.ts` abstraction (haptics, share, file save) with web implementations
+- [x] **P0** Init Vite + React + TS + Tailwind; set `base: "./"` in Vite config
+- [x] **P0** Add `viewport-fit=cover`; apply `env(safe-area-inset-*)` to header and tab bar; use `dvh` units
+- [x] **P0** Add Dexie schema: `decks`, `cards`, `reviewLogs`, `settings`
+- [x] **P0** Add `vite-plugin-pwa` (manifest, icons, service worker, offline caching)
+- [x] **P0** Create `platform.ts` abstraction (haptics, share, file save) with web implementations
 - [ ] **P1** Deploy to Cloudflare Pages / Vercel; install on iPhone via Add to Home Screen
-- [ ] **P1** Set up design tokens (grays, one accent, correct/wrong colors, radii, type scale) and light/dark theme
+- [x] **P1** Set up design tokens (grays, radii, type scale; light theme only per DESIGN.md; dark mode later)
 
 **Done when:** Blank app installs on iPhone, works offline, respects notch and home indicator.
 
