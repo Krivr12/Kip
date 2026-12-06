@@ -76,6 +76,9 @@ const HOLD_MS = 180;
 /** Finger travel in px during the hold that counts as a scroll, not a hold. */
 const HOLD_SLOP_PX = 8;
 
+/** Horizontal travel in px that turns a swipe into a card change. */
+const SWIPE_COMMIT_PX = 70;
+
 /** Which grade the screen position falls in: top-left Again, top-right Easy, bottom-left Hard, bottom-right Good. */
 function quadrantAt(x: number, y: number): Grade {
   const right = x >= window.innerWidth / 2;
@@ -131,6 +134,9 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   const [slide, setSlide] = useState<{ dir: "next" | "prev"; phase: "out" | "in" } | null>(null);
   /** True when the last pointer gesture was a drag, so the click that follows it must not flip the card. */
   const dragged = useRef(false);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const swiping = useRef(false);
+  const [swipeX, setSwipeX] = useState<number | null>(null);
   const holdTimer = useRef<number | undefined>(undefined);
   const holdOrigin = useRef<{ x: number; y: number } | null>(null);
   const lastPoint = useRef({ x: 0, y: 0 });
@@ -195,14 +201,20 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   }
 
   /** Slide the current card out, run the change, then slide the new card in from the other side. */
-  function navigate(dir: "next" | "prev", action: () => void | Promise<void>) {
+  function navigate(dir: "next" | "prev", action: () => void | Promise<void>, fromSwipe = false) {
     if (slide || busyRef.current) return;
-    setSlide({ dir, phase: "out" });
-    window.setTimeout(async () => {
+    const enter = async () => {
       await action();
       setSlide({ dir, phase: "in" });
       window.setTimeout(() => setSlide(null), 240);
-    }, 160);
+    };
+    // A swipe has already moved the card with the finger, so it skips the slide-out.
+    if (fromSwipe) {
+      void enter();
+      return;
+    }
+    setSlide({ dir, phase: "out" });
+    window.setTimeout(() => void enter(), 160);
   }
 
   function snapshot(): HistoryEntry {
@@ -538,7 +550,9 @@ export function ReviewScreen({ deckId, onExit }: Props) {
         <div
           className={`flex min-h-72 flex-1 ${slide ? `card-${slide.phase}-${slide.dir}` : ""}`}
           style={
-            drag
+            swipeX !== null
+              ? { transform: `translateX(${swipeX}px)`, transition: "none" }
+              : drag
               ? {
                   transform: `translate(${drag.x - drag.startX}px, ${drag.y - drag.startY}px) rotate(${(drag.x - drag.startX) * 0.03}deg)`,
                   opacity: drag.released ? 0 : 1,
@@ -554,6 +568,8 @@ export function ReviewScreen({ deckId, onExit }: Props) {
             }}
             onPointerDown={(e) => {
               dragged.current = false;
+              swiping.current = false;
+              swipeStart.current = busy || slide ? null : { x: e.clientX, y: e.clientY };
               if (!flipped || busy) return;
               const { clientX: x, clientY: y, pointerId, pointerType } = e;
               const el = e.currentTarget;
@@ -584,9 +600,30 @@ export function ReviewScreen({ deckId, onExit }: Props) {
                 clearHold();
               }
               setDrag((d) => (d && !d.released ? { ...d, x, y } : d));
+              // A mostly-horizontal move before the card is picked up is a swipe. Vertical moves still scroll.
+              const start = swipeStart.current;
+              if (start && !pickedUp.current) {
+                const dx = x - start.x;
+                const dy = y - start.y;
+                if (!swiping.current && Math.abs(dx) > DRAG_START_PX && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                  swiping.current = true;
+                  clearHold();
+                }
+                if (swiping.current) setSwipeX(dx);
+              }
             }}
             onPointerUp={(e) => {
               clearHold();
+              if (swiping.current) {
+                const dx = e.clientX - (swipeStart.current?.x ?? e.clientX);
+                swiping.current = false;
+                swipeStart.current = null;
+                dragged.current = true;
+                setSwipeX(null);
+                if (dx <= -SWIPE_COMMIT_PX && queue.length >= 2) navigate("next", skip, true);
+                else if (dx >= SWIPE_COMMIT_PX && history.length > 0) navigate("prev", back, true);
+                return;
+              }
               if (!drag || drag.released) return;
               pickedUp.current = false;
               const moved = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) >= DRAG_START_PX;
@@ -602,6 +639,9 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               // The browser fires this when it takes the touch for scrolling.
               clearHold();
               pickedUp.current = false;
+              swiping.current = false;
+              swipeStart.current = null;
+              setSwipeX(null);
               setDrag((d) => (d?.released ? d : null));
             }}
             onContextMenu={(e) => e.preventDefault()}

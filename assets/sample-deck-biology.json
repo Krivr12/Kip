@@ -1,0 +1,74 @@
+[
+  {
+    "front": "Mitochondria",
+    "back": "Organelles that make most of a eukaryotic cell's ATP through oxidative phosphorylation. They have a smooth outer membrane and a folded inner membrane. The folds, called cristae, increase the surface area for the electron transport chain.\n\nMitochondria contain their own circular DNA and ribosomes, and they divide by a process similar to binary fission. This supports the endosymbiotic theory, which says they descend from free-living bacteria engulfed by an ancestral cell.\n\nCells with high energy demand, such as heart muscle cells, contain thousands of them."
+  },
+  {
+    "front": "Ribosome",
+    "back": "A molecular machine made of rRNA and proteins that builds proteins by reading mRNA. It has a large and a small subunit. The small subunit binds the mRNA, and the large subunit joins amino acids together with peptide bonds.\n\nFree ribosomes make proteins that work in the cytosol. Ribosomes attached to the rough endoplasmic reticulum make proteins that are secreted, placed in membranes, or sent to lysosomes."
+  },
+  {
+    "front": "Photosynthesis (overall equation and stages)",
+    "back": "6CO2 + 6H2O + light energy → C6H12O6 + 6O2.\n\nLight-dependent reactions happen in the thylakoid membranes. Chlorophyll absorbs light, water is split, oxygen is released, and ATP and NADPH are produced.\n\nThe Calvin cycle happens in the stroma. It uses ATP and NADPH to fix carbon dioxide into G3P, which plants use to build glucose and other sugars. The enzyme rubisco catalyses the first step of carbon fixation."
+  },
+  {
+    "front": "Cellular respiration (stages and ATP yield)",
+    "back": "Glucose is broken down in four linked stages.\n\n1. Glycolysis (cytosol): glucose becomes two pyruvate, with a net gain of 2 ATP and 2 NADH.\n2. Pyruvate oxidation (mitochondrial matrix): each pyruvate becomes acetyl-CoA, releasing CO2 and making NADH.\n3. Krebs cycle (matrix): acetyl-CoA is oxidised, producing CO2, NADH, FADH2 and a little ATP.\n4. Oxidative phosphorylation (inner membrane): NADH and FADH2 feed the electron transport chain, which drives ATP synthase.\n\nThe total is roughly 30 to 32 ATP per glucose in practice."
+  },
+  {
+    "front": "Osmosis",
+    "back": "The net movement of water across a selectively permeable membrane from a region of lower solute concentration (higher water potential) to a region of higher solute concentration (lower water potential). No energy is needed.\n\nIn a hypotonic solution an animal cell swells and may burst. In a hypertonic solution it shrinks. A plant cell in a hypotonic solution becomes turgid, which is healthy, because the cell wall resists bursting. In a hypertonic solution the membrane pulls away from the wall, which is called plasmolysis."
+  },
+  {
+    "front": "DNA replication",
+    "back": "The process that copies a DNA molecule before cell division. It is semi-conservative: each new molecule has one original strand and one new strand.\n\nHelicase unwinds the double helix at the origin of replication. Single-strand binding proteins keep the strands apart. Primase lays down an RNA primer. DNA polymerase III adds nucleotides in the 5' to 3' direction, so the leading strand is made continuously and the lagging strand is made in short Okazaki fragments. DNA polymerase I replaces the primers, and DNA ligase seals the gaps."
+  },
+  {
+    "front": "Transcription",
+    "back": "The synthesis of an RNA copy of a gene, using DNA as the template. In eukaryotes it happens in the nucleus.\n\nInitiation: RNA polymerase and transcription factors bind the promoter. Elongation: RNA polymerase moves along the template strand and builds the mRNA in the 5' to 3' direction, pairing U with A. Termination: the polymerase reaches a terminator sequence and releases the transcript.\n\nThe eukaryotic pre-mRNA is then processed: a 5' cap is added, a poly-A tail is added, and introns are spliced out."
+  },
+  {
+    "front": "Translation",
+    "back": "The process by which a ribosome reads mRNA codons and assembles a polypeptide. Each codon is three bases long and is matched by the anticodon of a tRNA that carries a specific amino acid.\n\nInitiation: the small subunit binds the mRNA and the start codon AUG, and the large subunit joins. Elongation: tRNAs enter the A site, peptide bonds form, and the ribosome moves along the mRNA one codon at a time. Termination: a stop codon (UAA, UAG or UGA) is reached, a release factor binds, and the polypeptide is freed."
+  },
+  {
+    "front": "Mitosis phases",
+    "back": "Prophase: chromosomes condense, the spindle forms, and the nuclear envelope breaks down.\nPrometaphase: spindle fibres attach to the kinetochores.\nMetaphase: chromosomes line up along the cell's equator.\nAnaphase: sister chromatids separate and are pulled to opposite poles.\nTelophase: nuclear envelopes re-form and the chromosomes decondense.\n\nCytokinesis usually overlaps with telophase and splits the cytoplasm into two genetically identical daughter cells."
+  },
+  {
+    "front": "Meiosis (and how it differs from mitosis)",
+    "back": "Meiosis is a two-division process that turns one diploid cell into four haploid cells, each genetically different. DNA is copied once, but the cell divides twice.\n\nMeiosis I separates homologous chromosomes. In prophase I, crossing over swaps segments between homologues, and in metaphase I the pairs line up randomly (independent assortment). Meiosis II separates sister chromatids, like mitosis.\n\nMitosis gives two identical diploid cells and is used for growth and repair. Meiosis gives four varied haploid gametes."
+  },
+  {
+    "front": "Enzyme",
+    "back": "A biological catalyst, usually a protein, that speeds up a reaction by lowering its activation energy. It is not used up in the reaction.\n\nThe substrate binds to the active site, which has a shape and chemistry that fit it. The induced-fit model says the site changes shape slightly as the substrate binds. Rate depends on temperature, pH, substrate concentration and enzyme concentration. High temperature or extreme pH denatures the enzyme and it stops working.\n\nCompetitive inhibitors block the active site. Non-competitive inhibitors bind elsewhere and change the enzyme's shape."
+  },
+  {
+    "front": "Natural selection",
+    "back": "The process by which individuals with heritable traits that suit their environment survive and reproduce more than others, so those traits become more common in the population over generations.\n\nIt needs four conditions: variation between individuals, heritability of that variation, more offspring produced than can survive, and differences in survival or reproduction linked to the variation.\n\nIt acts on phenotypes, but only changes in allele frequencies are inherited. Examples include antibiotic resistance in bacteria and beak-size changes in Galapagos finches."
+  },
+  {
+    "front": "Mendel's laws",
+    "back": "Law of segregation: each organism carries two alleles for a trait, and these separate during gamete formation, so each gamete gets one.\n\nLaw of independent assortment: alleles of different genes are sorted into gametes independently of each other, as long as the genes are on different chromosomes or far apart.\n\nLaw of dominance: when two different alleles are present, the dominant allele determines the phenotype.\n\nA monohybrid cross between two heterozygotes (Aa x Aa) gives a 3:1 phenotype ratio. A dihybrid cross between two double heterozygotes gives a 9:3:3:1 ratio."
+  },
+  {
+    "front": "Active transport",
+    "back": "Movement of molecules across a membrane against their concentration gradient, from low to high concentration. It needs energy, usually ATP, and carrier proteins.\n\nPrimary active transport uses ATP directly. The sodium-potassium pump moves 3 Na+ out and 2 K+ in for each ATP, which keeps the resting membrane potential of nerve cells.\n\nSecondary active transport uses the gradient made by a primary pump. For example, the sodium-glucose cotransporter in the gut lining uses the Na+ gradient to bring glucose into the cell."
+  },
+  {
+    "front": "Endoplasmic reticulum (rough vs smooth)",
+    "back": "A network of membrane-bound tubes and sacs continuous with the nuclear envelope.\n\nRough ER is covered with ribosomes. It makes and folds proteins that are secreted, placed in membranes or sent to lysosomes, and it adds sugar chains to them. Vesicles then carry them to the Golgi apparatus.\n\nSmooth ER has no ribosomes. It makes lipids and steroid hormones, detoxifies drugs and poisons (especially in liver cells), and stores calcium ions, which in muscle cells are released to trigger contraction."
+  },
+  {
+    "front": "Homeostasis and negative feedback",
+    "back": "Homeostasis is the maintenance of a stable internal environment, such as body temperature, blood glucose and water balance, despite changes outside.\n\nNegative feedback is the main mechanism. A receptor detects a change, a control centre compares it with a set point, and an effector acts to reverse the change.\n\nExample: after a meal, blood glucose rises, beta cells in the pancreas release insulin, and cells take up glucose, so levels fall back. When glucose is low, alpha cells release glucagon, and the liver releases stored glucose."
+  },
+  {
+    "front": "Immune response (innate vs adaptive)",
+    "back": "The innate response is fast and non-specific: skin and mucus barriers, inflammation, phagocytes such as macrophages and neutrophils, and natural killer cells.\n\nThe adaptive response is slower on first exposure but specific and has memory. B cells make antibodies that bind particular antigens, which is the humoral response. Helper T cells coordinate the response, and cytotoxic T cells kill infected cells, which is the cell-mediated response.\n\nMemory cells made during the first infection let the body respond much faster the next time. Vaccines use this by showing the immune system a harmless form of an antigen."
+  },
+  {
+    "front": "Carbon cycle",
+    "back": "The movement of carbon between the atmosphere, living things, the oceans and the ground.\n\nPlants and algae take CO2 from the air during photosynthesis. Carbon passes to consumers when they eat. Respiration, decomposition and combustion return CO2 to the air. Dead organisms buried over millions of years can form fossil fuels, and burning these releases carbon that was stored long ago.\n\nHuman activity, mostly fossil fuel use and deforestation, has raised atmospheric CO2 faster than natural sinks such as oceans and forests can absorb it, strengthening the greenhouse effect."
+  }
+]
