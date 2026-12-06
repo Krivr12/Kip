@@ -69,7 +69,7 @@ export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSet
 
           {totalDue > 0 && (
             <>
-              <img src={assetUrl("kip-home.png")} alt="" className="mx-auto mt-2 w-full max-w-xs" />
+              <img src={assetUrl("kip-home.png")} alt="" className="mx-auto my-3 h-44" />
               <p>
                 <span className="text-display font-bold tabular-nums">{totalDue.toLocaleString()}</span>{" "}
                 <span className="text-body-sm text-text-secondary">{totalDue === 1 ? "card due" : "cards due"}</span>

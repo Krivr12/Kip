@@ -49,7 +49,7 @@ export function DecksScreen({ onImport, onOpenDeck }: Props) {
           </button>
         </div>
       </header>
-      <main className="flex-1 px-inset pb-6">
+      <main className="flex-1 px-inset pt-1 pb-6">
         {decks !== null && decks.length > 0 && (
           <div className="mb-3">
             <label className="flex min-h-11 items-center gap-2 rounded-pill bg-surface px-4 shadow-card">

@@ -5,6 +5,7 @@ export interface DeckRow {
   id: string;
   name: string;
   createdAt: number;
+  lastStudiedAt?: number;
   cardCount: number;
   dueCount: number;
 }
@@ -21,6 +22,7 @@ export async function loadDeckRows(): Promise<DeckRow[]> {
       id: d.id,
       name: d.name,
       createdAt: d.createdAt,
+      lastStudiedAt: d.lastStudiedAt,
       cardCount: await db.cards.where("deckId").equals(d.id).count(),
       dueCount: (await buildQueue(d.id, limits, now)).length,
     })),

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { deleteDeck, renameDeck } from "../data/decks";
 import { db, type Card, type Deck } from "../db/db";
+import { Sheet } from "./Sheet";
 import { BackButton } from "./BackButton";
 import { CardSheet } from "./CardSheet";
 import { primaryButton, secondaryButton } from "./buttons";
@@ -26,6 +28,33 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
   const [visible, setVisible] = useState(PAGE);
   const [editing, setEditing] = useState<Card | "new" | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
+  const [nameDraft, setNameDraft] = useState("");
+  const [error, setError] = useState("");
+
+  const closeDialog = useCallback(() => {
+    setDialog(null);
+    setError("");
+  }, []);
+
+  async function saveName() {
+    try {
+      await renameDeck(deckId, nameDraft);
+      closeDialog();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not rename the deck.");
+    }
+  }
+
+  async function confirmDelete() {
+    try {
+      await deleteDeck(deckId);
+      onBack();
+    } catch {
+      setError("Could not delete the deck. Nothing was changed.");
+    }
+  }
 
   const load = useCallback(async () => {
     const [d, list] = await Promise.all([db.decks.get(deckId), db.cards.where("deckId").equals(deckId).toArray()]);
@@ -67,12 +96,35 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-                <p
-                  role="status"
-                  className="popover-in absolute top-full right-0 z-50 mt-1 w-56 rounded-card bg-surface px-4 py-3 text-body-sm font-medium shadow-floating"
+                <div
+                  role="menu"
+                  aria-label="Deck options"
+                  className="popover-in absolute top-full right-0 z-50 mt-1 w-48 overflow-hidden rounded-card bg-surface py-1 shadow-floating"
                 >
-                  Functions will be added in the future
-                </p>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setNameDraft(deck?.name ?? "");
+                      setDialog("rename");
+                    }}
+                    className="flex min-h-11 w-full items-center px-4 text-left text-body"
+                  >
+                    Rename deck
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setDialog("delete");
+                    }}
+                    className="flex min-h-11 w-full items-center px-4 text-left text-body font-semibold"
+                  >
+                    Delete deck
+                  </button>
+                </div>
               </>
             )}
           </div>
@@ -143,6 +195,52 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
           Study Deck
         </button>
       </div>
+
+      {dialog === "rename" && (
+        <Sheet title="Rename deck" onClose={closeDialog}>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveName();
+            }}
+          >
+            <input
+              type="text"
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
+              aria-label="Deck name"
+              maxLength={200}
+              autoFocus
+              className="min-h-12 w-full rounded-input bg-surface-secondary px-4 outline-none"
+            />
+            <p role="alert" className="text-body-sm text-text-primary empty:hidden">
+              {error}
+            </p>
+            <button type="submit" disabled={!nameDraft.trim()} className={primaryButton}>
+              Save
+            </button>
+          </form>
+        </Sheet>
+      )}
+
+      {dialog === "delete" && (
+        <Sheet title="Delete this deck?" onClose={closeDialog}>
+          <p className="text-body text-text-secondary">
+            “{deck?.name}” and its {cards.length.toLocaleString()} {cards.length === 1 ? "card" : "cards"} and review
+            history will be removed from this device. This can't be undone.
+          </p>
+          <p role="alert" className="text-body-sm text-text-primary empty:hidden">
+            {error}
+          </p>
+          <button type="button" onClick={() => void confirmDelete()} className={primaryButton}>
+            Delete deck
+          </button>
+          <button type="button" onClick={closeDialog} className={secondaryButton}>
+            Cancel
+          </button>
+        </Sheet>
+      )}
 
       {editing && (
         <CardSheet

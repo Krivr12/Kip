@@ -128,6 +128,9 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   const shownAt = useRef(Date.now());
   const startedAt = useRef(Date.now());
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [slide, setSlide] = useState<{ dir: "next" | "prev"; phase: "out" | "in" } | null>(null);
+  /** True when the last pointer gesture was a drag, so the click that follows it must not flip the card. */
+  const dragged = useRef(false);
   const holdTimer = useRef<number | undefined>(undefined);
   const holdOrigin = useRef<{ x: number; y: number } | null>(null);
   const lastPoint = useRef({ x: 0, y: 0 });
@@ -185,9 +188,21 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     }
   }, [screen, queue]);
 
+  /** Tap or Space: show the other side. A flipped card flips back. */
   function flip() {
-    if (!current || flipped || screen !== "review") return;
-    setFlipped(true);
+    if (!current || screen !== "review") return;
+    setFlipped((f) => !f);
+  }
+
+  /** Slide the current card out, run the change, then slide the new card in from the other side. */
+  function navigate(dir: "next" | "prev", action: () => void | Promise<void>) {
+    if (slide || busyRef.current) return;
+    setSlide({ dir, phase: "out" });
+    window.setTimeout(async () => {
+      await action();
+      setSlide({ dir, phase: "in" });
+      window.setTimeout(() => setSlide(null), 240);
+    }, 160);
   }
 
   function snapshot(): HistoryEntry {
@@ -387,16 +402,14 @@ export function ReviewScreen({ deckId, onExit }: Props) {
       if (target?.closest?.("input, textarea, select, [contenteditable]")) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === " ") {
-        if (!flipped) {
-          e.preventDefault();
-          flip();
-        }
+        e.preventDefault();
+        flip();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        void back();
+        if (history.length > 0) navigate("prev", back);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        skip();
+        if (queue.length >= 2) navigate("next", skip);
       } else if (flipped && ["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
         void grade(Number(e.key) as Grade);
@@ -521,9 +534,9 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       {header}
-      <main className="flex flex-1 flex-col gap-4 px-inset pb-6 pt-4">
+      <main className="flex flex-1 flex-col gap-4 overflow-x-clip px-inset pb-6 pt-4">
         <div
-          className="flex min-h-72 flex-1"
+          className={`flex min-h-72 flex-1 ${slide ? `card-${slide.phase}-${slide.dir}` : ""}`}
           style={
             drag
               ? {
@@ -535,8 +548,12 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           }
         >
           <div
-            onClick={flipped ? undefined : flip}
+            onClick={() => {
+              if (dragged.current) dragged.current = false;
+              else if (!slide) flip();
+            }}
             onPointerDown={(e) => {
+              dragged.current = false;
               if (!flipped || busy) return;
               const { clientX: x, clientY: y, pointerId, pointerType } = e;
               const el = e.currentTarget;
@@ -577,6 +594,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
                 setDrag(null);
                 return;
               }
+              dragged.current = true;
               setDrag({ ...drag, x: e.clientX, y: e.clientY, released: true });
               void grade(quadrantAt(e.clientX, e.clientY)).finally(() => setDrag(null));
             }}
@@ -626,8 +644,8 @@ export function ReviewScreen({ deckId, onExit }: Props) {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => void back()}
-            disabled={busy || history.length === 0}
+            onClick={() => navigate("prev", back)}
+            disabled={busy || !!slide || history.length === 0}
             aria-label={backLabel}
             className="flex min-h-11 w-12 shrink-0 items-center justify-center rounded-row bg-surface-secondary text-icon-primary disabled:text-text-tertiary"
           >
@@ -651,8 +669,8 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           </button>
           <button
             type="button"
-            onClick={skip}
-            disabled={busy || queue.length < 2}
+            onClick={() => navigate("next", skip)}
+            disabled={busy || !!slide || queue.length < 2}
             aria-label="Next card"
             className="flex min-h-11 w-12 shrink-0 items-center justify-center rounded-row bg-surface-secondary text-icon-primary disabled:text-text-tertiary"
           >
@@ -682,10 +700,13 @@ export function ReviewScreen({ deckId, onExit }: Props) {
                 active ? activeTint : "bg-text-primary/[0.03]"
               }`}
             >
-              <div className={`text-center ${active ? "text-text-primary" : "text-text-tertiary"}`}>
-                <p className="text-h3 font-semibold">{label}</p>
-                <p className="text-caption font-medium tabular-nums">{hint(rating)}</p>
-              </div>
+              <p
+                className={`text-center text-[44px] font-extrabold uppercase italic leading-[48px] ${
+                  active ? "text-text-primary" : "text-text-tertiary"
+                }`}
+              >
+                {label}
+              </p>
             </div>
           );
         })}
@@ -699,9 +720,6 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           onClick={() => setCramIntro(false)}
           className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-action-primary text-action-primary-text"
         >
-          <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="cram-rays size-[200vmax] shrink-0" />
-          </div>
           <div aria-hidden className="cram-flash pointer-events-none absolute inset-0 bg-action-primary-text" />
           <div className="cram-shake relative flex flex-col items-center gap-6 px-inset text-center">
             <div className="relative size-48">

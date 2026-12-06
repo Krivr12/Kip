@@ -25,7 +25,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
 
   return (
     <div
-      className={`sheet-scrim fixed inset-0 z-50 flex items-end bg-text-primary/30 ${closing ? "sheet-out" : ""}`}
+      className={`sheet-scrim fixed inset-0 z-50 flex items-end bg-black/40 ${closing ? "sheet-out" : ""}`}
       onClick={requestClose}
     >
       <div

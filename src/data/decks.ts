@@ -27,3 +27,21 @@ export async function createDeck(name: string, cards: { front: string; back: str
   await persistence;
   return deck;
 }
+
+/** Rename a deck. Keeps the same validation as creation. */
+export async function renameDeck(deckId: string, name: string): Promise<void> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Deck name is required.");
+  if (trimmed.length > MAX_DECK_NAME) throw new Error("Deck name is too long.");
+  const updated = await db.decks.update(deckId, { name: trimmed, updatedAt: Date.now() });
+  if (updated === 0) throw new Error("This deck no longer exists.");
+}
+
+/** Delete a deck with its cards and review history, in one transaction. */
+export async function deleteDeck(deckId: string): Promise<void> {
+  await db.transaction("rw", db.decks, db.cards, db.reviewLogs, async () => {
+    await db.reviewLogs.where("deckId").equals(deckId).delete();
+    await db.cards.where("deckId").equals(deckId).delete();
+    await db.decks.delete(deckId);
+  });
+}

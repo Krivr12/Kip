@@ -58,8 +58,8 @@ Legend: `[ ]` todo · `[x]` done · **P0** = launch blocker · **P1** = should s
 - [x] **P1** Cram mode (lightning button, session-only ordering, no FSRS changes) and skip/back chevrons
 - [x] **P1** Keyboard shortcuts (`Space`, `1–4`) and drag-to-grade gesture
 - [x] **P1** Edit card and suspend card from review
-- [ ] **P1** Retention presets (Chill 85 / Standard 90 / Exam 95) in settings
-- [ ] **P1** Daily new-card and review limits
+- [x] **P1** Retention presets (Chill 85 / Standard 90 / Exam 95) in settings
+- [x] **P1** Daily new-card and review limits
 - [ ] **P2** Type-the-answer mode with typo-tolerant matching
 - [ ] **P2** Progressive hint
 
@@ -68,15 +68,15 @@ Legend: `[ ]` todo · `[x]` done · **P0** = launch blocker · **P1** = should s
 ---
 
 ## Milestone 4 — Home, Decks, Stats (Days 19–25)
-- [ ] **P0** Home: due count, **Start Review**, one state at a time (due vs. all done), deck preview
-- [ ] **P0** Decks list: name, card count, due count, last studied; search; create/rename/delete
-- [ ] **P0** Deck detail: stats (new / learning / review), Study button, card list
-- [ ] **P0** Bottom tab bar: Home · Decks · (+) · Stats; Settings via gear icon
-- [ ] **P0** Empty states (no decks, no due cards)
-- [ ] **P1** Stats: retention rate, total reviews, cards by state, 7d / 30d / All filter
-- [ ] **P1** Streak (simple, non-punishing)
-- [ ] **P1** Settings: theme (light / dark / system), limits, retention, backup, about/privacy
-- [ ] **P2** Upcoming reviews forecast
+- [x] **P0** Home: due count, **Start Review**, one state at a time (due vs. all done), deck preview
+- [x] **P0** Decks list: name, card count, due count, last studied; search; create/rename/delete
+- [x] **P0** Deck detail: stats (new / learning / review), Study button, card list
+- [x] **P0** Bottom tab bar: Home · Decks · (+) · Stats; Settings via gear icon
+- [x] **P0** Empty states (no decks, no due cards)
+- [x] **P1** Stats: retention rate, total reviews, cards by state, 7d / 30d / All filter
+- [x] **P1** Streak (simple, non-punishing)
+- [x] **P1** Settings: theme (light / dark / system), limits, retention, backup, about/privacy
+- [x] **P2** Upcoming reviews forecast
 
 **Done when:** A first-time user can go from empty Home to a completed review without help.
 
