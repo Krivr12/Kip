@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { DeckScreen } from "./ui/DeckScreen";
 import { DecksScreen } from "./ui/DecksScreen";
+import { ExamsScreen } from "./ui/ExamsScreen";
 import { HomeScreen } from "./ui/HomeScreen";
 import { ImportScreen } from "./ui/ImportScreen";
 import { ReviewScreen } from "./ui/ReviewScreen";
@@ -12,7 +13,7 @@ import { TabBar, type Tab } from "./ui/TabBar";
 /** A full-screen flow opened over a tab. Going back returns to that tab. */
 type Overlay = { name: "import" } | { name: "deck"; deckId: string } | { name: "review"; deckId: string };
 
-const TAB_TITLES: Record<Tab, string> = { home: "Kip", decks: "Your decks", stats: "Stats", settings: "Settings" };
+const TAB_TITLES: Record<Tab, string> = { home: "Kip", decks: "Decks", exams: "Exams", stats: "Stats", settings: "Settings" };
 
 /** Window title for the screen being shown. */
 function screenTitle(tab: Tab, overlay: Overlay | null): string {
@@ -28,7 +29,6 @@ export function App() {
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const {
     needRefresh: [needRefresh],
-    offlineReady: [offlineReady],
     updateServiceWorker,
   } = useRegisterSW();
 
@@ -63,19 +63,20 @@ export function App() {
     return <ReviewScreen deckId={overlay.deckId} onExit={() => openDeck(overlay.deckId)} />;
   }
 
+  // The Decks tab is a fixed shell: only its list scrolls, so the title, search, and navbar stay in place.
+  const fixedShell = tab === "decks";
+
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className={`flex flex-col bg-background ${fixedShell ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
       {tab === "home" && (
         <HomeScreen
-          onImport={openImport}
-          onOpenDeck={openDeck}
           onReview={openReview}
-          onSeeAll={() => setTab("decks")}
+          onOpenExams={() => setTab("exams")}
           onOpenSettings={() => setTab("settings")}
-          offlineReady={offlineReady}
         />
       )}
       {tab === "decks" && <DecksScreen onImport={openImport} onOpenDeck={openDeck} />}
+      {tab === "exams" && <ExamsScreen />}
       {tab === "stats" && <StatsScreen />}
       {tab === "settings" && <SettingsScreen />}
 
