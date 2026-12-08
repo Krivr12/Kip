@@ -1,0 +1,54 @@
+[
+  {
+    "front": "List vs tuple",
+    "back": "Both are ordered sequences. A list is mutable, so you can change, add, or remove items. A tuple is immutable and is written with parentheses, e.g. (1, 2, 3). Use tuples for fixed collections of data."
+  },
+  {
+    "front": "Dictionary",
+    "back": "A collection of key-value pairs, written with curly braces, e.g. {\"name\": \"Ada\", \"age\": 36}. Keys must be hashable and unique. Look up a value with d[\"name\"] or d.get(\"name\", default)."
+  },
+  {
+    "front": "Set",
+    "back": "An unordered collection of unique items, written with curly braces, e.g. {1, 2, 3}. Sets are fast for membership tests (x in s). Use set() to create an empty set, since {} creates an empty dictionary."
+  },
+  {
+    "front": "Slicing",
+    "back": "Extract part of a sequence with start:stop:step. For example, a[1:4] returns items at indexes 1, 2, and 3. Negative indexes count from the end, so a[-1] is the last item. The stop index is not included."
+  },
+  {
+    "front": "List comprehension",
+    "back": "A concise way to build a list: [expr for item in iterable if condition]. For example, [x * x for x in range(5) if x % 2 == 0] gives [0, 4, 16]."
+  },
+  {
+    "front": "Function definition",
+    "back": "Use def to define a function: def add(a, b): return a + b. A function without a return statement returns None. Default parameters are written as def greet(name=\"world\"). "
+  },
+  {
+    "front": "Mutable default argument trap",
+    "back": "Default values are evaluated once, when the function is defined. Writing def f(items=[]) shares the same list across calls. Use def f(items=None) and create a new list inside the function when items is None."
+  },
+  {
+    "front": "f-strings",
+    "back": "Formatted string literals with an f prefix, e.g. f\"Hello, {name}!\". Expressions inside braces are evaluated at runtime. Format numbers with f\"{x:.2f}\" to show two decimal places."
+  },
+  {
+    "front": "for loop vs while loop",
+    "back": "A for loop iterates over a sequence or other iterable: for item in items. A while loop repeats as long as a condition is true: while n > 0. Use for when you know what you are iterating over, and while when the stop condition depends on something else."
+  },
+  {
+    "front": "try / except",
+    "back": "Handle errors without crashing the program. Put risky code in try, and handle a specific error in except, e.g. except ValueError as e. Use finally for cleanup code that always runs."
+  },
+  {
+    "front": "Class and __init__",
+    "back": "A class is a blueprint for objects. The __init__ method runs when a new object is created and sets its starting attributes: def __init__(self, name): self.name = name. The first parameter, self, refers to the instance."
+  },
+  {
+    "front": "None",
+    "back": "Python's built-in value that represents the absence of a value. Test for it with is None, not == None. Functions with no return statement return None."
+  },
+  {
+    "front": "Truthy and falsy values",
+    "back": "In a condition, these values are false: False, None, 0, 0.0, empty strings, empty lists, empty dictionaries, and empty sets. Almost everything else is true. Write if items: rather than if len(items) > 0: to check for a non-empty list."
+  }
+]

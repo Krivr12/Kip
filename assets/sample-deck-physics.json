@@ -1,0 +1,58 @@
+[
+  {
+    "front": "Newton's first law (inertia)",
+    "back": "An object stays at rest or keeps moving at a constant velocity unless a net external force acts on it. Mass is a measure of inertia, the resistance to changes in motion."
+  },
+  {
+    "front": "Newton's second law",
+    "back": "F = ma. The net force on an object equals its mass times its acceleration, and acceleration points in the direction of the net force. Doubling the net force doubles the acceleration for the same mass."
+  },
+  {
+    "front": "Newton's third law",
+    "back": "For every force, there is an equal and opposite force acting on a different object. When you push on a wall, the wall pushes back on you with the same magnitude. The two forces never cancel because they act on different objects."
+  },
+  {
+    "front": "Speed vs velocity",
+    "back": "Speed is a scalar: how fast an object moves, with no direction. Velocity is a vector: speed with a direction. A car going 20 m/s north has a speed of 20 m/s and a velocity of 20 m/s north."
+  },
+  {
+    "front": "Kinematic equation v = u + at",
+    "back": "For constant acceleration, final velocity v equals initial velocity u plus acceleration a multiplied by time t. Related equations include s = ut + 1/2 at^2 and v^2 = u^2 + 2as, where s is displacement."
+  },
+  {
+    "front": "Kinetic energy",
+    "back": "The energy an object has because of its motion: KE = 1/2 mv^2, where m is mass and v is speed. Because speed is squared, doubling the speed quadruples the kinetic energy."
+  },
+  {
+    "front": "Gravitational potential energy",
+    "back": "The energy stored in an object because of its height in a gravitational field: PE = mgh, where g is about 9.8 m/s^2 near Earth's surface and h is height above a reference level."
+  },
+  {
+    "front": "Conservation of energy",
+    "back": "Energy cannot be created or destroyed, only transferred or transformed. In an ideal system with no friction or air resistance, the sum of kinetic and potential energy stays constant during motion."
+  },
+  {
+    "front": "Momentum and impulse",
+    "back": "Momentum is p = mv. Impulse is the change in momentum, equal to force times the time the force acts (J = F x delta t). In a closed system, total momentum is conserved in collisions."
+  },
+  {
+    "front": "Ohm's law",
+    "back": "V = IR, where V is voltage in volts, I is current in amperes, and R is resistance in ohms. For a fixed resistance, doubling the voltage doubles the current."
+  },
+  {
+    "front": "Power",
+    "back": "The rate at which work is done or energy is transferred: P = W / t, measured in watts (joules per second). A 100 W bulb uses 100 J of electrical energy every second."
+  },
+  {
+    "front": "Wave speed equation",
+    "back": "v = f x lambda, where v is wave speed, f is frequency in hertz, and lambda is wavelength in metres. For a given medium, speed is fixed, so a higher frequency means a shorter wavelength."
+  },
+  {
+    "front": "Hooke's law",
+    "back": "F = kx, where F is the restoring force of a spring, k is the spring constant, and x is the extension or compression from the natural length. The law holds only up to the elastic limit."
+  },
+  {
+    "front": "Refraction and Snell's law",
+    "back": "When light passes between media, it bends because its speed changes. Snell's law: n1 sin(theta1) = n2 sin(theta2), where n is the refractive index and theta is the angle measured from the normal."
+  }
+]

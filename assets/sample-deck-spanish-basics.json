@@ -1,0 +1,54 @@
+[
+  {
+    "front": "Hola / Buenos días / Buenas tardes",
+    "back": "Greetings. Hola means hello at any time of day. Buenos días means good morning, usually until around noon. Buenas tardes means good afternoon, and Buenas noches means good evening or good night."
+  },
+  {
+    "front": "Ser vs estar",
+    "back": "Both mean to be. Use ser for permanent or defining traits: Soy estudiante (I am a student). Use estar for location and temporary states: Estoy en casa (I am at home), Estoy cansado (I am tired)."
+  },
+  {
+    "front": "Numbers 1 to 10",
+    "back": "uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez. Uno becomes un before a masculine noun, as in un libro (one book)."
+  },
+  {
+    "front": "Days of the week",
+    "back": "lunes (Monday), martes, miércoles, jueves, viernes, sábado, domingo. Days are not capitalised in Spanish unless they start a sentence."
+  },
+  {
+    "front": "Definite articles",
+    "back": "el (masculine singular), la (feminine singular), los (masculine plural), las (feminine plural). Example: el libro, la casa, los amigos, las flores. Most nouns ending in -o are masculine, and most ending in -a are feminine."
+  },
+  {
+    "front": "Indefinite articles",
+    "back": "un (masculine singular, a or an), una (feminine singular), unos (masculine plural), unas (feminine plural). Example: un perro, una mesa, unos niños."
+  },
+  {
+    "front": "Present tense of tener (to have)",
+    "back": "yo tengo, tú tienes, él/ella/usted tiene, nosotros tenemos, vosotros tenéis, ellos/ellas/ustedes tienen. Tengo means I have, and the stem changes from e to ie in most forms."
+  },
+  {
+    "front": "Question words",
+    "back": "¿Qué? (what), ¿Quién? (who), ¿Dónde? (where), ¿Cuándo? (when), ¿Cómo? (how), ¿Por qué? (why), ¿Cuánto? (how much). Spanish puts an upside-down question mark at the start of a question."
+  },
+  {
+    "front": "Gustar",
+    "back": "To like. Gustar works backward from English: the thing liked is the subject. Me gusta el café means I like coffee (literally, coffee pleases me). Me gustan los libros means I like books, because libros is plural."
+  },
+  {
+    "front": "Common -ar verb conjugation (hablar)",
+    "back": "yo hablo, tú hablas, él/ella habla, nosotros hablamos, vosotros habláis, ellos hablan. To conjugate regular -ar verbs, remove -ar and add these endings."
+  },
+  {
+    "front": "Ir a + infinitive (near future)",
+    "back": "A form of the future tense using ir (to go) plus a. Voy a estudiar means I am going to study. Vamos a comer means we are going to eat."
+  },
+  {
+    "front": "Family vocabulary",
+    "back": "la madre (mother), el padre (father), el hermano (brother), la hermana (sister), el abuelo (grandfather), la abuela (grandmother), el hijo (son), la hija (daughter). Plural forms can refer to mixed groups, as in los padres (parents)."
+  },
+  {
+    "front": "Por vs para",
+    "back": "Por is used for cause, duration, exchange, and movement through a place: Gracias por tu ayuda (thanks for your help). Para is used for purpose, destination, and deadlines: Es para ti (it is for you), Salgo para Madrid (I leave for Madrid)."
+  }
+]

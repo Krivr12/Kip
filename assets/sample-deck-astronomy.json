@@ -1,0 +1,54 @@
+[
+  {
+    "front": "Order of the planets from the Sun",
+    "back": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune. Mnemonic: My Very Educated Mother Just Served Us Nachos. Pluto was reclassified as a dwarf planet in 2006."
+  },
+  {
+    "front": "Light-year",
+    "back": "The distance light travels in one Julian year, about 9.46 trillion kilometres (9.46 x 10^12 km). It is a unit of distance, not time. The nearest star after the Sun, Proxima Centauri, is about 4.2 light-years away."
+  },
+  {
+    "front": "Kepler's first law",
+    "back": "Planets move in ellipses with the Sun at one focus. Orbits are not perfect circles, so a planet's distance from the Sun changes during its year."
+  },
+  {
+    "front": "Kepler's third law",
+    "back": "The square of a planet's orbital period is proportional to the cube of its average distance from the Sun (T^2 is proportional to a^3). Planets farther out take longer to orbit."
+  },
+  {
+    "front": "Phases of the Moon",
+    "back": "The Moon does not produce its own light. We see different amounts of its sunlit side as it orbits Earth. A full moon happens when Earth is between the Sun and the Moon. A new moon happens when the Moon is between Earth and the Sun."
+  },
+  {
+    "front": "Solar eclipse vs lunar eclipse",
+    "back": "A solar eclipse happens when the Moon passes between Earth and the Sun and blocks sunlight. A lunar eclipse happens when Earth passes between the Sun and the Moon, casting Earth's shadow on the Moon."
+  },
+  {
+    "front": "Star life cycle (Sun-like star)",
+    "back": "A nebula collapses into a protostar, then becomes a main-sequence star that fuses hydrogen into helium. It expands into a red giant, sheds its outer layers as a planetary nebula, and ends as a white dwarf."
+  },
+  {
+    "front": "Massive star endings",
+    "back": "Stars more than about eight times the Sun's mass end in a supernova. The core can become a neutron star or, if massive enough, a black hole. A black hole has gravity so strong that not even light can escape past its event horizon."
+  },
+  {
+    "front": "Parallax",
+    "back": "The apparent shift in a nearby star's position against distant background stars as Earth orbits the Sun. Astronomers use the size of this shift to calculate the star's distance. Nearer stars show larger parallax."
+  },
+  {
+    "front": "Redshift",
+    "back": "A shift of light toward longer, redder wavelengths. It occurs when a source moves away from the observer. Because most distant galaxies show redshift, the universe is expanding."
+  },
+  {
+    "front": "Composition of the Sun",
+    "back": "About 73 percent hydrogen and 25 percent helium by mass, with small amounts of heavier elements. Energy is produced in the core by nuclear fusion, which converts hydrogen into helium."
+  },
+  {
+    "front": "Milky Way",
+    "back": "The barred spiral galaxy that contains our Solar System. It has roughly 100 to 400 billion stars. We see its disk as a band of light across the night sky because we are inside it."
+  },
+  {
+    "front": "Astronomical unit (AU)",
+    "back": "The average distance from Earth to the Sun, about 150 million kilometres (149.6 million km). It is a convenient unit for measuring distances inside the Solar System."
+  }
+]

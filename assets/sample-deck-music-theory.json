@@ -1,0 +1,54 @@
+[
+  {
+    "front": "Octave",
+    "back": "The interval between one pitch and the next pitch with the same name, such as C to C. The frequency of the higher note is double that of the lower one. An octave contains 12 semitones."
+  },
+  {
+    "front": "Semitone and whole tone",
+    "back": "A semitone is the smallest interval in Western music, such as E to F or C to C#. A whole tone is two semitones, such as C to D."
+  },
+  {
+    "front": "Major scale pattern",
+    "back": "The pattern of intervals is whole, whole, half, whole, whole, whole, half (W-W-H-W-W-W-H). Starting on C gives the C major scale, which has no sharps or flats."
+  },
+  {
+    "front": "Natural minor scale pattern",
+    "back": "The pattern is W-H-W-W-H-W-W. It starts on the sixth degree of its relative major scale. A minor (no sharps or flats) is the relative minor of C major."
+  },
+  {
+    "front": "Circle of fifths",
+    "back": "A diagram that arranges the 12 keys in order of fifths. Moving clockwise adds one sharp each step: C, G, D, A, and so on. Moving counterclockwise adds one flat: C, F, B flat, E flat, and so on."
+  },
+  {
+    "front": "Relative major and minor",
+    "back": "Keys that share the same key signature. The relative minor starts three semitones below its relative major. For example, A minor is the relative minor of C major."
+  },
+  {
+    "front": "Triad",
+    "back": "A three-note chord built from a root, a third, and a fifth. A major triad has a major third and a perfect fifth. A minor triad has a minor third and a perfect fifth. A diminished triad has a minor third and a diminished fifth."
+  },
+  {
+    "front": "Time signature",
+    "back": "Two numbers at the start of a piece. The top number gives the beats per bar. The bottom number gives the note value that gets one beat. In 3/4 time there are three quarter-note beats per bar."
+  },
+  {
+    "front": "Tempo markings",
+    "back": "Largo (very slow), Adagio (slow), Andante (walking pace), Moderato (moderate), Allegro (fast and lively), Presto (very fast). Metronome marks like quarter note = 120 give an exact beats-per-minute value."
+  },
+  {
+    "front": "Dynamics",
+    "back": "pp (pianissimo, very soft), p (piano, soft), mp (mezzo piano, moderately soft), mf (mezzo forte, moderately loud), f (forte, loud), ff (fortissimo, very loud). Crescendo means getting gradually louder. Diminuendo means getting gradually softer."
+  },
+  {
+    "front": "Cadence",
+    "back": "A musical phrase ending. A perfect authentic cadence moves from V to I and sounds the most final. A plagal cadence moves from IV to I, as in the Amen ending. A half cadence ends on V and sounds unresolved."
+  },
+  {
+    "front": "Chromatic scale",
+    "back": "A scale of all 12 semitones within an octave. It is built entirely from half steps, so it uses both sharps and flats."
+  },
+  {
+    "front": "Key signature",
+    "back": "The sharps or flats written at the start of each staff line. They show the key of the piece. Sharps appear in the order F, C, G, D, A, E, B. Flats appear in the order B, E, A, D, G, C, F."
+  }
+]

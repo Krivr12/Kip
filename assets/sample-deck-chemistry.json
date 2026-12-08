@@ -1,0 +1,54 @@
+[
+  {
+    "front": "Atom",
+    "back": "The smallest unit of an element that keeps its chemical identity. It has a dense nucleus of protons and neutrons, surrounded by electrons. The number of protons (the atomic number) defines the element."
+  },
+  {
+    "front": "Isotope",
+    "back": "Atoms of the same element with the same number of protons but a different number of neutrons. Carbon-12 and carbon-14 are isotopes. Their mass differs, but their chemistry is nearly identical."
+  },
+  {
+    "front": "Ionic bond",
+    "back": "A bond formed when one atom transfers electrons to another, creating oppositely charged ions that attract each other. Sodium chloride (NaCl) is a typical example. Ionic compounds usually have high melting points."
+  },
+  {
+    "front": "Covalent bond",
+    "back": "A bond formed when two atoms share one or more pairs of electrons. Water (H2O) contains covalent bonds between oxygen and each hydrogen. Covalent bonds are usually found between nonmetal atoms."
+  },
+  {
+    "front": "Mole and Avogadro's number",
+    "back": "A mole is 6.022 x 10^23 particles, a fixed number called Avogadro's number. The molar mass of an element, in grams per mole, equals its atomic mass in atomic mass units. One mole of carbon-12 weighs exactly 12 grams."
+  },
+  {
+    "front": "pH",
+    "back": "A measure of hydrogen ion concentration: pH = -log10[H+]. A pH below 7 is acidic, 7 is neutral, and above 7 is basic. Each whole pH step is a tenfold change in hydrogen ion concentration."
+  },
+  {
+    "front": "Oxidation and reduction (OIL RIG)",
+    "back": "Oxidation is the loss of electrons, and reduction is the gain of electrons. OIL RIG is a memory aid: Oxidation Is Loss, Reduction Is Gain. The two always happen together in a redox reaction."
+  },
+  {
+    "front": "Exothermic and endothermic reactions",
+    "back": "An exothermic reaction releases heat to the surroundings, so the temperature rises and the enthalpy change is negative. An endothermic reaction absorbs heat from the surroundings, so the temperature falls and the enthalpy change is positive."
+  },
+  {
+    "front": "Le Chatelier's principle",
+    "back": "If a system at equilibrium is disturbed by a change in concentration, pressure, or temperature, the equilibrium shifts to partly counteract the change. Adding more reactant pushes the reaction toward products."
+  },
+  {
+    "front": "Catalyst",
+    "back": "A substance that speeds up a reaction by providing a path with lower activation energy. A catalyst is not used up in the reaction and does not change the position of equilibrium. Enzymes are biological catalysts."
+  },
+  {
+    "front": "Electronegativity trend",
+    "back": "Electronegativity is an atom's ability to attract electrons in a bond. It increases across a period from left to right and decreases down a group. Fluorine is the most electronegative element."
+  },
+  {
+    "front": "Ideal gas law",
+    "back": "PV = nRT, where P is pressure, V is volume, n is the number of moles, R is the gas constant (8.314 J/(mol K)), and T is the absolute temperature in kelvin. It describes gases well at low pressure and high temperature."
+  },
+  {
+    "front": "Electron configuration (Aufbau principle)",
+    "back": "Electrons fill the lowest-energy orbitals first: 1s, then 2s, 2p, 3s, 3p, and so on. Each orbital holds at most two electrons with opposite spins (Pauli exclusion principle). Hund's rule says electrons spread out across orbitals of equal energy before pairing."
+  }
+]

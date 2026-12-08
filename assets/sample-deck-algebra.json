@@ -1,0 +1,54 @@
+[
+  {
+    "front": "Quadratic formula",
+    "back": "For ax^2 + bx + c = 0, x = (-b ± sqrt(b^2 - 4ac)) / (2a). The discriminant, b^2 - 4ac, tells you the number of real roots: positive means two, zero means one, negative means none (complex roots)."
+  },
+  {
+    "front": "Slope-intercept form",
+    "back": "y = mx + b, where m is the slope (rise over run) and b is the y-intercept, the point where the line crosses the y-axis. Two points (x1, y1) and (x2, y2) give slope m = (y2 - y1) / (x2 - x1)."
+  },
+  {
+    "front": "Difference of squares",
+    "back": "a^2 - b^2 = (a - b)(a + b). For example, x^2 - 9 = (x - 3)(x + 3). The expression must be a difference, not a sum. A sum of squares does not factor over the real numbers."
+  },
+  {
+    "front": "Distributive property",
+    "back": "a(b + c) = ab + ac. For example, 3(x + 4) = 3x + 12. Apply it to every term inside the parentheses, including negative signs: -2(x - 5) = -2x + 10."
+  },
+  {
+    "front": "Exponent rules",
+    "back": "x^a * x^b = x^(a+b). x^a / x^b = x^(a-b). (x^a)^b = x^(ab). x^0 = 1 for x not equal to 0. x^(-n) = 1 / x^n."
+  },
+  {
+    "front": "Laws of logarithms",
+    "back": "log(xy) = log x + log y. log(x/y) = log x - log y. log(x^n) = n log x. These rules come from the exponent rules. Logarithms undo exponentials: log_b(b^x) = x."
+  },
+  {
+    "front": "Solving a linear inequality",
+    "back": "Solve it like an equation, but reverse the inequality sign when you multiply or divide both sides by a negative number. For example, -2x > 6 gives x < -3."
+  },
+  {
+    "front": "Completing the square",
+    "back": "Rewrite x^2 + bx as (x + b/2)^2 - (b/2)^2. For example, x^2 + 6x + 5 = (x + 3)^2 - 4. This turns a quadratic into vertex form, a(x - h)^2 + k, where (h, k) is the vertex."
+  },
+  {
+    "front": "Solving a system of equations (substitution)",
+    "back": "Solve one equation for one variable and substitute into the other. For example, from y = 2x and x + y = 9, substitute to get x + 2x = 9, so x = 3 and y = 6."
+  },
+  {
+    "front": "Absolute value equation",
+    "back": "|x| = a has solutions x = a and x = -a when a is positive. It has no solution when a is negative. Solve |x - 2| = 5 by writing x - 2 = 5 or x - 2 = -5, giving x = 7 or x = -3."
+  },
+  {
+    "front": "Domain of a function",
+    "back": "The set of input values allowed. Denominators cannot be zero, and expressions under an even root must be zero or positive. For f(x) = 1 / (x - 4), the domain is all real numbers except x = 4."
+  },
+  {
+    "front": "Vertex of a parabola",
+    "back": "For y = ax^2 + bx + c, the x-coordinate of the vertex is -b / (2a). Substitute it back to find y. The parabola opens upward if a is positive and downward if a is negative."
+  },
+  {
+    "front": "Factoring trinomials",
+    "back": "For x^2 + bx + c, find two numbers that multiply to c and add to b. For example, x^2 + 5x + 6 = (x + 2)(x + 3), because 2 x 3 = 6 and 2 + 3 = 5."
+  }
+]

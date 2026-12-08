@@ -4,7 +4,7 @@ import { loadDeckRows, type DeckRow } from "../data/deckRows";
 import { BackupBanner } from "./BackupBanner";
 import { primaryButton } from "./buttons";
 import { DeckList } from "./DeckList";
-import { ChevronRightIcon, PlayIcon, SettingsIcon } from "./icons";
+import { ChevronRightIcon, SettingsIcon } from "./icons";
 
 interface Props {
   onImport: () => void;
@@ -41,7 +41,17 @@ export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSet
   }, [refresh]);
 
   const totalDue = decks?.reduce((sum, d) => sum + d.dueCount, 0) ?? 0;
-  const firstDue = decks?.reduce<DeckRow | null>((best, d) => (d.dueCount > (best?.dueCount ?? 0) ? d : best), null);
+  // The deck studied most recently; falls back to the most recently updated one.
+  const lastDeck = decks?.reduce<DeckRow | null>(
+    (best, d) => (best === null || (d.lastStudiedAt ?? 0) > (best.lastStudiedAt ?? 0) ? d : best),
+    null,
+  );
+  const doneCount = lastDeck ? Math.max(0, lastDeck.cardCount - lastDeck.dueCount) : 0;
+  const donePct = lastDeck && lastDeck.cardCount > 0 ? (doneCount / lastDeck.cardCount) * 100 : 0;
+
+  const today = new Date();
+  const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+  const week = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
   const hasDecks = decks !== null && decks.length > 0;
 
   return (
@@ -63,27 +73,80 @@ export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSet
       <main className="flex-1 space-y-4 px-inset pb-6">
         {backup.nudge && <BackupBanner reason={backup.nudge} onChanged={refresh} />}
 
-        <section aria-label="Today">
-          <h1 className="text-h1 font-bold">{greeting()}</h1>
-          <p className="text-body-sm text-text-secondary">Keep going with your studies.</p>
+        <section aria-label="Today" className="pt-2">
+          <div className="flex items-end gap-3">
+            <h1 className="flex-1 pb-1 text-display font-extrabold leading-tight">{greeting()}</h1>
+            {lastDeck && (
+              <img
+                src={assetUrl("kip-peeking.png")}
+                alt=""
+                width={969}
+                height={552}
+                decoding="async"
+                className="pointer-events-none relative z-10 -mb-1 mr-6 block h-auto w-[40%] max-w-44 shrink-0 select-none"
+              />
+            )}
+          </div>
 
-          {totalDue > 0 && (
-            <>
-              <img src={assetUrl("kip-home.png")} alt="" width={418} height={470} decoding="async" className="mx-auto my-3 h-44 w-auto" />
-              <p>
-                <span className="text-display font-bold tabular-nums">{totalDue.toLocaleString()}</span>{" "}
-                <span className="text-body-sm text-text-secondary">{totalDue === 1 ? "card due" : "cards due"}</span>
-              </p>
+          {lastDeck && (
+            <div className="mt-0">
               <button
                 type="button"
-                onClick={() => firstDue && onReview(firstDue.id)}
-                className={`${primaryButton} mt-3 gap-2`}
+                onClick={() => onReview(lastDeck.id)}
+                className="relative block w-full rounded-feature bg-action-primary p-5 text-left text-action-primary-text shadow-floating"
               >
-                <PlayIcon className="size-4" />
-                Start Review
+                <span className="block text-body-sm opacity-80">Continue where you left off</span>
+                <span className="mt-1 block truncate text-h1 font-bold">{lastDeck.name}</span>
+                <span className="mt-1 block text-body-sm opacity-80">
+                  {lastDeck.cardCount.toLocaleString()} {lastDeck.cardCount === 1 ? "card" : "cards"} ·{" "}
+                  {lastDeck.dueCount.toLocaleString()} due
+                </span>
+                <span
+                  role="progressbar"
+                  aria-label="Cards done today"
+                  aria-valuemin={0}
+                  aria-valuemax={lastDeck.cardCount}
+                  aria-valuenow={doneCount}
+                  className="mt-4 block h-2 overflow-hidden rounded-pill bg-action-primary-text/20"
+                >
+                  <span className="block h-full rounded-pill bg-action-primary-text" style={{ width: `${donePct}%` }} />
+                </span>
+                <span className="mt-2 block text-body-sm opacity-80">
+                  {doneCount.toLocaleString()} of {lastDeck.cardCount.toLocaleString()} done
+                </span>
               </button>
-            </>
+            </div>
           )}
+        </section>
+
+        <section aria-labelledby="week-heading" className="pt-2">
+          <div className="flex items-baseline justify-between">
+            <h2 id="week-heading" className="text-h3 font-semibold">
+              This week
+            </h2>
+            <p className="text-body-sm text-text-secondary">
+              {today.toLocaleDateString(undefined, { month: "short", year: "numeric" })}
+            </p>
+          </div>
+          <ol className="mt-3 grid grid-cols-7 gap-1.5">
+            {week.map((d) => {
+              const isToday = d.toDateString() === today.toDateString();
+              return (
+                <li
+                  key={d.getTime()}
+                  aria-current={isToday ? "date" : undefined}
+                  className={`flex flex-col items-center rounded-card py-3 shadow-card ${
+                    isToday ? "bg-action-primary text-action-primary-text" : "bg-surface"
+                  }`}
+                >
+                  <span className={`text-caption ${isToday ? "" : "text-text-secondary"}`}>
+                    {d.toLocaleDateString(undefined, { weekday: "short" })}
+                  </span>
+                  <span className="text-h3 font-bold tabular-nums">{d.getDate()}</span>
+                </li>
+              );
+            })}
+          </ol>
         </section>
 
         {hasDecks && totalDue === 0 && (

@@ -1,0 +1,54 @@
+[
+  {
+    "front": "Earth's layers",
+    "back": "The crust is the thin outer rock layer, from about 5 to 70 km thick. The mantle is thick, hot, partly solid rock beneath it. The outer core is liquid iron and nickel, and the inner core is solid iron and nickel."
+  },
+  {
+    "front": "Plate tectonics",
+    "back": "Earth's lithosphere is broken into large plates that float on the softer asthenosphere. Plates move a few centimetres per year. Their boundaries are divergent (pulling apart), convergent (colliding), or transform (sliding past)."
+  },
+  {
+    "front": "Igneous rock",
+    "back": "Rock that forms when magma or lava cools and solidifies. Intrusive igneous rock cools slowly underground and has large crystals, as in granite. Extrusive igneous rock cools quickly at the surface and has small crystals, as in basalt."
+  },
+  {
+    "front": "Sedimentary rock",
+    "back": "Rock formed when sediments such as sand, mud, or shell fragments are deposited, compacted, and cemented. Sandstone, limestone, and shale are examples. Sedimentary rocks often contain fossils."
+  },
+  {
+    "front": "Metamorphic rock",
+    "back": "Rock changed by heat, pressure, or chemically active fluids without melting. Limestone becomes marble, and shale becomes slate. Foliation is the layered banding seen in some metamorphic rocks, such as gneiss."
+  },
+  {
+    "front": "Rock cycle",
+    "back": "The continuous process by which rocks change from one type to another. Igneous, sedimentary, and metamorphic rocks can each be weathered, melted, or buried and transformed into the others over time."
+  },
+  {
+    "front": "Mohs hardness scale",
+    "back": "A scale from 1 to 10 that ranks minerals by scratch resistance. Talc is 1, gypsum 2, calcite 3, fluorite 4, apatite 5, orthoclase 6, quartz 7, topaz 8, corundum 9, and diamond 10."
+  },
+  {
+    "front": "Seismic waves: P and S waves",
+    "back": "P waves are primary waves, the fastest seismic waves. They are compressional and can travel through solids and liquids. S waves are secondary waves that travel more slowly and only through solids, which is how scientists learned the outer core is liquid."
+  },
+  {
+    "front": "Magnitude vs intensity",
+    "back": "Magnitude measures the energy released by an earthquake at its source, on a logarithmic scale such as the moment magnitude scale. Intensity describes the shaking felt at a given place, such as on the Modified Mercalli scale, and it varies with distance."
+  },
+  {
+    "front": "Weathering vs erosion",
+    "back": "Weathering breaks rock into smaller pieces where it sits, through physical or chemical processes. Erosion moves those pieces away, carried by water, wind, ice, or gravity."
+  },
+  {
+    "front": "Fossils and relative dating",
+    "back": "Fossils are preserved traces of past life. Law of superposition: in undisturbed rock layers, the oldest layers are at the bottom. Index fossils are widespread but short-lived species that help match rock layers across regions."
+  },
+  {
+    "front": "Pangaea",
+    "back": "A supercontinent that existed about 335 to 175 million years ago and then broke apart. The continents have moved to their present positions since then, and they continue to drift."
+  },
+  {
+    "front": "Types of volcanoes",
+    "back": "Shield volcanoes are broad and gently sloped, built from runny basaltic lava, as in Hawaii. Stratovolcanoes are steep and layered, built from thicker, more viscous lava and ash, as in Mount St. Helens. Cinder cones are small and steep, built from ejected fragments."
+  }
+]
