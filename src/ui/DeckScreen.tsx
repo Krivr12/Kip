@@ -4,10 +4,11 @@ import { db, type Card, type Deck } from "../db/db";
 import { Sheet } from "./Sheet";
 import { BackButton } from "./BackButton";
 import { CardSheet } from "./CardSheet";
-import { primaryButton, secondaryButton } from "./buttons";
+import { fieldEdge, primaryButton, secondaryButton } from "./buttons";
 import { DeckCarousel } from "./DeckCarousel";
 import { DeckStats } from "./DeckStats";
 import { MoreIcon, PlayIcon } from "./icons";
+import { useMenu } from "./useMenu";
 
 interface Props {
   deckId: string;
@@ -28,6 +29,7 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
   const [visible, setVisible] = useState(PAGE);
   const [editing, setEditing] = useState<Card | "new" | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { triggerRef, menuRef, onKeyDown } = useMenu(menuOpen, () => setMenuOpen(false));
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const [nameDraft, setNameDraft] = useState("");
   const [error, setError] = useState("");
@@ -83,8 +85,9 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
       <header className="pt-safe px-inset">
         <div className="flex items-center justify-between py-2">
           <BackButton onClick={onBack} />
-          <div className="relative">
+          <div className="relative" onKeyDown={onKeyDown}>
             <button
+              ref={triggerRef}
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
               aria-label="More options"
@@ -97,6 +100,7 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
                 <div
+                  ref={menuRef}
                   role="menu"
                   aria-label="Deck options"
                   className="popover-in absolute top-full right-0 z-50 mt-1 w-48 overflow-hidden rounded-card bg-surface py-1 shadow-floating"
@@ -184,7 +188,7 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
         </section>
       </main>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-inset pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-none fixed bottom-0 left-1/2 z-30 w-full max-w-120 -translate-x-1/2 px-inset pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           onClick={onStudy}
@@ -212,7 +216,7 @@ export function DeckScreen({ deckId, onBack, onStudy }: Props) {
               aria-label="Deck name"
               maxLength={200}
               autoFocus
-              className="min-h-12 w-full rounded-input bg-surface-secondary px-4 outline-none"
+              className={`min-h-12 w-full rounded-input bg-surface-secondary px-4 outline-none ${fieldEdge}`}
             />
             <p role="alert" className="text-body-sm text-text-primary empty:hidden">
               {error}

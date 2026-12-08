@@ -74,6 +74,7 @@ Do not design the UI as a tall poster or stretch content to fill a larger canvas
 
 ### Responsive rules
 - 402 × 874 pt is the reference, not a fixed size for every phone.
+- On wide viewports the app is one centred 480 px column on the canvas.
 - Keep the screen width fluid. Keep 20 pt horizontal insets on the reference device; reduce only when the viewport requires it.
 - Use `100dvh`, never `100vh`.
 - Do not hardcode a content height that pushes the bottom navigation or primary action off-screen.
@@ -106,16 +107,18 @@ The interface is grayscale. Color communicates hierarchy, state, and interaction
 | `surface-secondary` | `#EBEBEB` | Secondary cards, chips, inactive controls |
 | `surface-tertiary` | `#E3E3E3` | Subtle nested surfaces, progress tracks |
 | `text-primary` | `#171717` | Headings, body text, important values |
-| `text-secondary` | `#737373` | Supporting text, captions, metadata |
-| `text-tertiary` | `#A0A0A0` | Hints, placeholders, disabled metadata |
+| `text-secondary` | `#666666` | Supporting text, captions, metadata (4.8:1 on `surface-secondary`) |
+| `text-tertiary` | `#757575` | Hints, placeholders, disabled metadata (4.6:1 on white) |
 | `icon-primary` | `#171717` | Active and primary icons |
-| `icon-secondary` | `#737373` | Inactive and supporting icons |
+| `icon-secondary` | `#666666` | Inactive and supporting icons |
 | `action-primary` | `#171717` | Primary buttons, selected controls |
 | `action-primary-text` | `#FFFFFF` | Text/icons on primary actions |
 | `divider-subtle` | `#E8E8E8` | Rare separators only |
 | `progress-track` | `#E2E2E2` | Empty progress track |
 | `progress-fill` | `#242424` | Completed progress |
-| `overlay` | `#171717` at ~28% opacity | Modal scrim |
+| `overlay` | `#171717` at 40% opacity | Modal scrim |
+| `field-edge` | `#8A8A8A` | One-pixel edge of text fields and the paste area, 3:1 against the canvas (WCAG 1.4.11) |
+| `nav-inactive` | `#707070` | Inactive bottom-navigation items |
 
 ### Color rules
 - Use `#F2F2F2` for the canvas, not pure white. Use white for prominent content surfaces for quiet elevation.
@@ -231,7 +234,7 @@ The interface is grayscale. Color communicates hierarchy, state, and interaction
 ### Inputs
 - Height 48–52 pt. Background `#FFFFFF` or `#EBEBEB` by context. Radius 14–16 pt. Horizontal padding 14–16 pt.
 - Placeholder `#A0A0A0`, text `#171717`. Visible labels. Error text directly under the field.
-- No outline by default, but provide a clear focus treatment for keyboard and accessibility.
+- Fields carry a one-pixel `field-edge` ring so their boundary is visible (WCAG 1.4.11). This is the one exception to "no borders". Provide a clear focus treatment for keyboard and accessibility.
 
 ### Interaction rules
 - Every interactive target is at least 44 × 44 pt.
@@ -290,7 +293,7 @@ Five destinations: Home · Decks · Import (+) · Stats · Settings.
 - Floats above the bottom of primary screens as a fully rounded pill (same shape as the Study Deck button), white with the floating shadow, 20 pt side inset, and 16 pt (or the safe area) below it. The canvas shows around it.
 - Height about 64–72 pt, excluding the home-indicator safe area.
 - Evenly distributed. Icon 20–22 pt. Label 10–11 pt, medium weight.
-- Active: `#171717`, stronger icon weight, dark label. Inactive: `#8A8A8A`.
+- Active: `#171717`, stronger icon weight, dark label. Inactive: `#707070`.
 - The center Import action may be a filled dark circle, about 44–48 pt.
 - Hidden during the focused Review Session; use a close/exit control in its header.
 - Use a back control for secondary flows (Deck Detail, Card Editor, Import sub-pages). Preserve the user's place when going back.
@@ -324,12 +327,12 @@ Order: exit/close control → progress indicator and remaining count → deck la
   - Quadrant overlay: appears when the card is picked up. It covers the whole screen, sits above the card, and ignores touches. Each quadrant's label and next interval sit in its center, on a very faint gray tint in a muted tone. The quadrant under the finger gets a soft color tint (Again red, Hard orange, Good blue, Easy green; tokens `grade-*`), darker text, and a bold label. Color appears only on the highlighted quadrant and is always paired with the label. This is the one place color is used in the core interface.
   - Pick-up rule (touch): hold still for about 180 ms to pick the card up. Moving more than 8 px before then scrolls the answer instead and never grades. Once picked up, the page does not scroll. Mouse and pen pick up immediately.
   - Release rule: a drag shorter than 12 px counts as a tap and does nothing. Otherwise the quadrant under the finger at release is the grade. The card stays at the drop point and fades while the grade is saved.
-  - Accessibility: four visually hidden buttons expose the same grades to screen readers. `1–4` keys also grade.
+  - Accessibility: four visually hidden buttons expose the same grades to screen readers. `1–4` keys also grade. Dragging has a visible alternative (WCAG 2.5.7): Settings > Review > Grading switches to four grade buttons under the card. The review screen shows no hint text, so the card fills the space.
 - Behavior: tap or `Space` reveals the answer; hold and drag into a quadrant, or `1–4`, to grade; progressive hints only on request; undo, edit, suspend, and exit available without crowding the card.
 - Flip animation under 200 ms and never delays grading.
 - Header: close (X) at left, count centered (with "Cram mode" caption while cramming), lightning button at right. The lightning button replaces undo. It is filled dark while cram mode is on.
 - Bottom row: ‹ chevron, **Edit**, **Suspend**, › chevron. Left goes back one step (undoes the last saved grade, or restores the queue after a skip or cram answer). Right skips to the next card without grading and sends the skipped card to the back of the queue. Arrow keys do the same. Disabled chevrons use tertiary text.
-- Cram mode: tapping the lightning button shows a full-screen dark overlay with a very large lightning icon, "CRAM MODE ACTIVATED", and a short message. It dismisses on tap or after about 2.6 s. Cram includes every active card in the deck and never changes the FSRS schedule or review log.
+- Cram mode: tapping the lightning button shows a full-screen dark overlay with a lightning icon, "CRAM MODE ACTIVATED", and a short message. The icon fades in and the text rises a few pixels; there is no flash or shake. It dismisses on tap, Enter, Space, Escape, or after 2.6 s. Cram includes every active card in the deck and never changes the FSRS schedule or review log.
   - Order: weakest first (new, then learning/relearning, then by difficulty and lapses). One solid card (learned, no lapses, difficulty under 5) is slipped in after every 3 weaker ones.
   - Answers: Again returns the card 3 cards later, Hard 6 later, Good 10 later (the second consecutive Good finishes it), Easy finishes it. Quadrant sub-labels show these ("3 cards later", "Done") instead of intervals.
 
@@ -436,11 +439,11 @@ The first release ships the light theme only. If dark mode is added later:
   --color-surface-tertiary: #E3E3E3;
 
   --color-text-primary: #171717;
-  --color-text-secondary: #737373;
-  --color-text-tertiary: #A0A0A0;
+  --color-text-secondary: #666666;
+  --color-text-tertiary: #757575;
 
   --color-icon-primary: #171717;
-  --color-icon-secondary: #737373;
+  --color-icon-secondary: #666666;
 
   --color-action-primary: #171717;
   --color-action-primary-text: #FFFFFF;

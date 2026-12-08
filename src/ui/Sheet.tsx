@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 interface SheetProps {
   title: string;
@@ -6,7 +7,22 @@ interface SheetProps {
   children: ReactNode;
 }
 
-/** Bottom sheet for confirmations (DESIGN.md section 9). Closes with the button, Escape, or a tap on the scrim. */
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** How many sheets are open. The app behind is inert while any is. */
+let openSheets = 0;
+
+function setAppInert(inert: boolean) {
+  const root = document.getElementById("root");
+  if (root) root.inert = inert;
+}
+
+/**
+ * Bottom sheet for confirmations (DESIGN.md section 9). Closes with the button, Escape, or a tap on the scrim.
+ * It renders outside the app root so the app can be made inert: focus stays inside the sheet, and returns to the
+ * control that opened it when the sheet closes.
+ */
 export function Sheet({ title, onClose, children }: SheetProps) {
   const [closing, setClosing] = useState(false);
   // Play the slide-down first; the parent unmounts the sheet when the animation ends.
@@ -14,18 +30,49 @@ export function Sheet({ title, onClose, children }: SheetProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // Read while rendering: a child with autoFocus takes focus during commit, before any effect runs.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+
   useEffect(() => {
-    panelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
+    openSheets += 1;
+    setAppInert(true);
+    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [requestClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      openSheets -= 1;
+      if (openSheets === 0) setAppInert(false);
+      // Back in the page, so the opener can take focus again. A removed opener (deleted card) is skipped.
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [requestClose, opener]);
 
-  return (
+  /** Keep Tab and Shift+Tab inside the panel. */
+  function trapTab(e: KeyboardEvent) {
+    if (e.key !== "Tab") return;
+    const items = [...(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+    if (items.length === 0) {
+      e.preventDefault();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === panelRef.current)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  return createPortal(
     <div
-      className={`sheet-scrim fixed inset-0 z-50 flex items-end bg-black/40 ${closing ? "sheet-out" : ""}`}
+      className={`sheet-scrim fixed inset-0 z-50 flex items-end justify-center bg-overlay ${closing ? "sheet-out" : ""}`}
       onClick={requestClose}
     >
       <div
@@ -35,10 +82,11 @@ export function Sheet({ title, onClose, children }: SheetProps) {
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={trapTab}
         onAnimationEnd={(e) => {
           if (closing && e.target === e.currentTarget) onClose();
         }}
-        className="sheet-panel pb-safe max-h-dvh w-full overflow-y-auto rounded-t-feature bg-surface px-inset pt-6 shadow-floating outline-none"
+        className="sheet-panel pb-safe max-h-dvh w-full max-w-120 overflow-y-auto rounded-t-feature bg-surface px-inset pt-6 shadow-floating outline-none"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-h3 font-semibold">
@@ -57,6 +105,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
         </div>
         <div className="space-y-3 pt-2 pb-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

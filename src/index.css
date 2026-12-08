@@ -15,11 +15,12 @@
   --color-surface-tertiary: #e3e3e3;
 
   --color-text-primary: #171717;
-  --color-text-secondary: #737373;
-  --color-text-tertiary: #a0a0a0;
+  /* Secondary text is 4.8:1 on surface-secondary and 5.1:1 on the canvas; tertiary is 4.6:1 on white (placeholders). */
+  --color-text-secondary: #666666;
+  --color-text-tertiary: #757575;
 
   --color-icon-primary: #171717;
-  --color-icon-secondary: #737373;
+  --color-icon-secondary: #666666;
 
   --color-action-primary: #171717;
   --color-action-primary-text: #ffffff;
@@ -27,7 +28,10 @@
   --color-divider-subtle: #e8e8e8;
   --color-progress-track: #e2e2e2;
   --color-progress-fill: #242424;
-  --color-nav-inactive: #8a8a8a;
+  --color-nav-inactive: #707070;
+  /* Edge of text fields and the paste area: 3:1 against the canvas and white (WCAG 1.4.11). */
+  --color-field-edge: #8a8a8a;
+  --color-overlay: rgb(23 23 23 / 0.4);
 
   /* Drag-to-grade quadrant tints. Used only on the highlighted quadrant, always with a text label. */
   --color-grade-again: #ef4444;
@@ -35,28 +39,31 @@
   --color-grade-good: #3b82f6;
   --color-grade-easy: #22c55e;
 
-  /* Type scale: size / line height */
-  --text-display: 32px;
-  --text-display--line-height: 38px;
-  --text-h1: 28px;
-  --text-h1--line-height: 34px;
-  --text-h2: 22px;
-  --text-h2--line-height: 28px;
-  --text-h3: 18px;
-  --text-h3--line-height: 24px;
-  --text-body: 15px;
-  --text-body--line-height: 22px;
-  --text-body-sm: 13px;
-  --text-body-sm--line-height: 18px;
-  --text-label: 12px;
-  --text-label--line-height: 16px;
-  --text-caption: 11px;
-  --text-caption--line-height: 14px;
+  /* Type scale: size / line height. rem, so the browser's default text size scales it (1rem = 16px by default). */
+  --text-display: 2rem;
+  --text-display--line-height: 2.375rem;
+  --text-h1: 1.75rem;
+  --text-h1--line-height: 2.125rem;
+  --text-h2: 1.375rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h3: 1.125rem;
+  --text-h3--line-height: 1.5rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 0.875rem;
+  --text-quadrant: 2.75rem;
+  --text-quadrant--line-height: 3rem;
 
-  /* 4 pt spacing scale; `p-5` etc. use --spacing, `inset` is the page inset */
-  --spacing: 4px;
-  --spacing-inset: 20px;
+  /* 4 pt spacing scale (0.25rem); `p-5` etc. use --spacing, `inset` is the 20 pt page inset */
+  --spacing: 0.25rem;
+  --spacing-inset: 1.25rem;
 
+  --radius-bar: 6px;
   --radius-row: 16px;
   --radius-input: 16px;
   --radius-card: 20px;
@@ -73,6 +80,13 @@ body,
   min-height: 100dvh;
 }
 
+/* Phone-width column. On tablets and desktops the app stays one centred 480px column on the canvas. */
+#root {
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-text-primary);
@@ -85,11 +99,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Inputs must be >= 16px so iOS Safari does not zoom on focus. */
+/* Inputs must be >= 16px so iOS Safari does not zoom on focus, even if the user's default text size is smaller. */
 input,
 textarea,
 select {
-  font-size: 16px;
+  font-size: max(16px, 1rem);
 }
 
 button,
@@ -102,6 +116,15 @@ select {
 :focus-visible {
   outline: 2px solid var(--color-text-primary);
   outline-offset: 2px;
+}
+
+/* Screen titles take focus on navigation so screen readers announce the new screen; they are not controls. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-text-primary) 18%, transparent);
 }
 
 /* Card flip: 300 ms 3D rotation; a 200 ms cross-fade when the user prefers reduced motion. */
@@ -166,11 +189,11 @@ html[data-theme="dark"] {
   --color-surface-tertiary: #323232;
 
   --color-text-primary: #f2f2f2;
-  --color-text-secondary: #a3a3a3;
-  --color-text-tertiary: #737373;
+  --color-text-secondary: #b3b3b3;
+  --color-text-tertiary: #959595;
 
   --color-icon-primary: #f2f2f2;
-  --color-icon-secondary: #a3a3a3;
+  --color-icon-secondary: #b3b3b3;
 
   --color-action-primary: #f2f2f2;
   --color-action-primary-text: #171717;
@@ -178,7 +201,9 @@ html[data-theme="dark"] {
   --color-divider-subtle: #2c2c2c;
   --color-progress-track: #333333;
   --color-progress-fill: #e8e8e8;
-  --color-nav-inactive: #8a8a8a;
+  --color-nav-inactive: #909090;
+  --color-field-edge: #7a7a7a;
+  --color-overlay: rgb(0 0 0 / 0.55);
 
   --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.35);
   --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.5);
@@ -207,73 +232,24 @@ html[data-theme="dark"] {
 @keyframes popover-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
 .popover-in { transform-origin: top right; animation: popover-in 160ms ease-out both; }
 
-/* Cram mode intro: white flash, bolt slam, impact shake, shockwave rings, rising title. */
-@keyframes cram-flash {
-  from { opacity: 0.9; }
-  to { opacity: 0; }
-}
-@keyframes cram-slam {
-  0% { opacity: 0; transform: scale(4) rotate(-14deg); }
-  45% { opacity: 1; transform: scale(0.88) rotate(4deg); }
-  70% { transform: scale(1.08) rotate(-2deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0); }
-}
-@keyframes cram-shake {
-  0%, 100% { transform: translate(0, 0); }
-  15% { transform: translate(-10px, 6px); }
-  30% { transform: translate(9px, -7px); }
-  45% { transform: translate(-7px, -5px); }
-  60% { transform: translate(6px, 5px); }
-  80% { transform: translate(-3px, 2px); }
-}
-@keyframes cram-ring {
-  from { opacity: 0.8; transform: scale(0.3); }
-  to { opacity: 0; transform: scale(4); }
-}
-@keyframes cram-glow {
-  0%, 100% { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-action-primary-text) 35%, transparent)); }
-  50% { filter: drop-shadow(0 0 36px color-mix(in srgb, var(--color-action-primary-text) 90%, transparent)); }
-}
-@keyframes cram-rise {
-  0% { opacity: 0; transform: translateY(28px) skewX(-12deg); letter-spacing: 0.3em; }
-  60% { opacity: 1; }
-  100% { opacity: 1; transform: translateY(0) skewX(0); letter-spacing: 0.02em; }
+/* Cram mode intro: the bolt fades in, then the title and copy rise a few pixels. One quiet moment, no flash or shake. */
+@keyframes cram-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
 }
 @keyframes cram-fade-up {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes cram-blink {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.8; }
-}
-.cram-flash { animation: cram-flash 380ms ease-out both; }
-.cram-shake { animation: cram-shake 420ms linear 300ms both; }
-.cram-bolt {
-  animation:
-    cram-slam 560ms cubic-bezier(0.2, 0.9, 0.2, 1) both,
-    cram-glow 700ms ease-in-out 560ms infinite;
-}
-.cram-ring { animation: cram-ring 900ms ease-out 300ms both; }
-.cram-ring-late { animation-delay: 480ms; }
-.cram-word { display: inline-block; animation: cram-rise 420ms cubic-bezier(0.2, 0.9, 0.2, 1) both; }
-.cram-word-1 { animation-delay: 420ms; }
-.cram-word-2 { animation-delay: 540ms; }
-.cram-word-3 { animation-delay: 660ms; }
-.cram-copy { animation: cram-fade-up 450ms ease-out 1000ms both; }
-.cram-tap { animation: cram-blink 1.2s ease-in-out 1500ms infinite both; }
+.cram-bolt { animation: cram-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.cram-title { animation: cram-fade-up 220ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both; }
+.cram-copy { animation: cram-fade-up 220ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cram-flash { display: none; }
-  .cram-shake,
   .cram-bolt,
-  .cram-ring,
-  .cram-word,
-  .cram-copy,
-  .cram-tap {
-    animation: none !important;
+  .cram-title,
+  .cram-copy {
   }
-  .cram-ring { display: none; }
 }
 
 /* Review card changes: the old card slides out, the new one slides in from the opposite side. */

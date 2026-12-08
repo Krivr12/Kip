@@ -19,6 +19,7 @@ import { db, type Card } from "../db/db";
 import { BackButton } from "./BackButton";
 import { CardSheet } from "./CardSheet";
 import { primaryButton, secondaryButton } from "./buttons";
+import { getGradeMode } from "./gradeMode";
 import { BoltIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 interface Props {
@@ -50,7 +51,7 @@ type HistoryEntry =
     };
 
 /** How long the CRAM MODE ACTIVATED overlay stays up before it dismisses itself. */
-const CRAM_INTRO_MS = 3200;
+const CRAM_INTRO_MS = 2600;
 
 const GRADES: { rating: Grade; label: string }[] = [
   { rating: 1, label: "Again" },
@@ -87,15 +88,6 @@ function quadrantAt(x: number, y: number): Grade {
   return right ? 4 : 1;
 }
 
-/** An in-progress card drag. `released` keeps the card at the drop point while the grade is saved. */
-interface Drag {
-  startX: number;
-  startY: number;
-  x: number;
-  y: number;
-  released: boolean;
-}
-
 const assetUrl = (name: string) => `${import.meta.env.BASE_URL}${name}`;
 
 function formatDuration(ms: number): string {
@@ -130,18 +122,28 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   const streaks = useRef(new Map<string, number>());
   const shownAt = useRef(Date.now());
   const startedAt = useRef(Date.now());
-  const [drag, setDrag] = useState<Drag | null>(null);
+  /** "held" while a card is picked up and dragged, "released" while its grade is saved. Position lives in refs, not state. */
+  const [phase, setPhase] = useState<"idle" | "held" | "released">("idle");
+  const [overQuadrant, setOverQuadrant] = useState<Grade | null>(null);
+  const [swipeActive, setSwipeActive] = useState(false);
+  // Chosen in Settings; read once per session.
+  const [gradeMode] = useState(getGradeMode);
   const [slide, setSlide] = useState<{ dir: "next" | "prev"; phase: "out" | "in" } | null>(null);
   /** True when the last pointer gesture was a drag, so the click that follows it must not flip the card. */
   const dragged = useRef(false);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const swiping = useRef(false);
-  const [swipeX, setSwipeX] = useState<number | null>(null);
   const holdTimer = useRef<number | undefined>(undefined);
   const holdOrigin = useRef<{ x: number; y: number } | null>(null);
   const lastPoint = useRef({ x: 0, y: 0 });
   const sceneRef = useRef<HTMLDivElement>(null);
   const pickedUp = useRef(false);
+  const releasedRef = useRef(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const cramRef = useRef<HTMLDivElement>(null);
+  const dragStart = useRef({ x: 0, y: 0 });
+  const frame = useRef(0);
+  const pendingTransform = useRef("");
 
   const current = queue[0];
 
@@ -150,6 +152,28 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     holdTimer.current = undefined;
     holdOrigin.current = null;
   }
+
+  /**
+   * Move the card with the finger. The transform is written straight to the element, at most once per frame,
+   * so dragging never re-renders this screen. An empty string puts the card back.
+   */
+  function paint(transform: string, immediate = false) {
+    pendingTransform.current = transform;
+    if (immediate) {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      if (cardRef.current) cardRef.current.style.transform = transform;
+      return;
+    }
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      if (cardRef.current) cardRef.current.style.transform = pendingTransform.current;
+    });
+  }
+  const paintDrag = (dx: number, dy: number, immediate = false) =>
+    paint(`translate(${dx}px, ${dy}px) rotate(${dx * 0.03}deg)`, immediate);
+  const resetCard = () => paint("", true);
 
   function beginBusy(): boolean {
     if (busyRef.current) return false;
@@ -397,7 +421,14 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     };
     el.addEventListener("touchmove", block, { passive: false });
     return () => el.removeEventListener("touchmove", block);
-  });
+  }, [screen]);
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  // The cram overlay takes focus so keyboard and screen-reader users can dismiss it.
+  useEffect(() => {
+    if (cramIntro) cramRef.current?.focus();
+  }, [cramIntro]);
 
   // The cram overlay dismisses itself; a tap dismisses it sooner.
   useEffect(() => {
@@ -437,13 +468,21 @@ export function ReviewScreen({ deckId, onExit }: Props) {
 
   const header = (
     <header className="pt-safe px-inset">
+      {(screen === "loading" || screen === "review") && (
+        <h1 className="sr-only">{mode === "cram" ? "Cram review" : "Review"}</h1>
+      )}
       <div className="flex items-center justify-between py-2">
         <BackButton onClick={onExit} label="Exit review" icon="close" />
         {screen === "review" && (
           <>
             <div className="text-center">
-              <p className="text-body font-semibold tabular-nums" aria-label={`Card ${position} of ${total}`}>
-                {position} / {total}
+              <p className="text-body font-semibold tabular-nums">
+                <span aria-hidden="true">
+                  {position} / {total}
+                </span>
+                <span className="sr-only">
+                  Card {position} of {total}
+                </span>
               </p>
               {mode === "cram" && <p className="text-caption font-semibold uppercase text-text-secondary">Cram mode</p>}
             </div>
@@ -492,7 +531,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
       <div className="flex min-h-dvh flex-col bg-background">
         {header}
         <main className="flex flex-1 flex-col items-center justify-center gap-4 px-inset pb-6 text-center">
-          <img src={assetUrl("kip-sleeping.png")} alt="" className="size-44" />
+          <img src={assetUrl("kip-sleeping.png")} alt="" width={480} height={480} decoding="async" className="size-44" />
           <h1 className="text-h2 font-bold">
             {isDone ? (mode === "cram" ? "Cram complete" : "Session complete") : "Nothing due right now"}
           </h1>
@@ -548,17 +587,14 @@ export function ReviewScreen({ deckId, onExit }: Props) {
       {header}
       <main className="flex flex-1 flex-col gap-4 overflow-x-clip px-inset pb-6 pt-4">
         <div
+          ref={cardRef}
           className={`flex min-h-72 flex-1 ${slide ? `card-${slide.phase}-${slide.dir}` : ""}`}
           style={
-            swipeX !== null
-              ? { transform: `translateX(${swipeX}px)`, transition: "none" }
-              : drag
-              ? {
-                  transform: `translate(${drag.x - drag.startX}px, ${drag.y - drag.startY}px) rotate(${(drag.x - drag.startX) * 0.03}deg)`,
-                  opacity: drag.released ? 0 : 1,
-                  transition: drag.released ? "opacity 150ms linear" : "none",
-                }
-              : { transition: "transform 200ms ease-out, opacity 150ms linear" }
+            swipeActive || phase === "held"
+              ? { transition: "none" }
+              : phase === "released"
+                ? { opacity: 0, transition: "opacity 150ms linear" }
+                : { transition: "transform 200ms ease-out, opacity 150ms linear" }
           }
         >
           <div
@@ -570,19 +606,22 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               dragged.current = false;
               swiping.current = false;
               swipeStart.current = busy || slide ? null : { x: e.clientX, y: e.clientY };
-              if (!flipped || busy) return;
+              if (!flipped || busy || gradeMode === "buttons") return;
               const { clientX: x, clientY: y, pointerId, pointerType } = e;
               const el = e.currentTarget;
               const pickUp = () => {
                 holdTimer.current = undefined;
                 pickedUp.current = true;
+                releasedRef.current = false;
                 try {
                   el.setPointerCapture(pointerId);
                 } catch {
                   // The pointer is already gone; the release handler cleans up.
                 }
+                dragStart.current = { x, y };
                 const at = lastPoint.current;
-                setDrag({ startX: x, startY: y, x: at.x, y: at.y, released: false });
+                paintDrag(at.x - x, at.y - y);
+                setPhase("held");
               };
               holdOrigin.current = { x, y };
               lastPoint.current = { x, y };
@@ -599,7 +638,12 @@ export function ReviewScreen({ deckId, onExit }: Props) {
                 // Moved before the hold finished: the user is scrolling, so the card is never picked up.
                 clearHold();
               }
-              setDrag((d) => (d && !d.released ? { ...d, x, y } : d));
+              if (pickedUp.current) {
+                const { x: sx, y: sy } = dragStart.current;
+                paintDrag(x - sx, y - sy);
+                // setState bails out when the quadrant has not changed, so this re-renders only on a crossing.
+                setOverQuadrant(Math.hypot(x - sx, y - sy) >= DRAG_START_PX ? quadrantAt(x, y) : null);
+              }
               // A mostly-horizontal move before the card is picked up is a swipe. Vertical moves still scroll.
               const start = swipeStart.current;
               if (start && !pickedUp.current) {
@@ -608,8 +652,9 @@ export function ReviewScreen({ deckId, onExit }: Props) {
                 if (!swiping.current && Math.abs(dx) > DRAG_START_PX && Math.abs(dx) > Math.abs(dy) * 1.5) {
                   swiping.current = true;
                   clearHold();
+                  setSwipeActive(true);
                 }
-                if (swiping.current) setSwipeX(dx);
+                if (swiping.current) paint(`translateX(${dx}px)`);
               }
             }}
             onPointerUp={(e) => {
@@ -619,21 +664,32 @@ export function ReviewScreen({ deckId, onExit }: Props) {
                 swiping.current = false;
                 swipeStart.current = null;
                 dragged.current = true;
-                setSwipeX(null);
+                setSwipeActive(false);
+                resetCard();
                 if (dx <= -SWIPE_COMMIT_PX && queue.length >= 2) navigate("next", skip, true);
                 else if (dx >= SWIPE_COMMIT_PX && history.length > 0) navigate("prev", back, true);
                 return;
               }
-              if (!drag || drag.released) return;
+              if (!pickedUp.current) return;
               pickedUp.current = false;
-              const moved = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) >= DRAG_START_PX;
+              const { x: sx, y: sy } = dragStart.current;
+              const moved = Math.hypot(e.clientX - sx, e.clientY - sy) >= DRAG_START_PX;
+              setOverQuadrant(null);
               if (!moved) {
-                setDrag(null);
+                resetCard();
+                setPhase("idle");
                 return;
               }
               dragged.current = true;
-              setDrag({ ...drag, x: e.clientX, y: e.clientY, released: true });
-              void grade(quadrantAt(e.clientX, e.clientY)).finally(() => setDrag(null));
+              releasedRef.current = true;
+              // The card stays at the drop point and fades while the grade is saved.
+              paintDrag(e.clientX - sx, e.clientY - sy, true);
+              setPhase("released");
+              void grade(quadrantAt(e.clientX, e.clientY)).finally(() => {
+                releasedRef.current = false;
+                resetCard();
+                setPhase("idle");
+              });
             }}
             onPointerCancel={() => {
               // The browser fires this when it takes the touch for scrolling.
@@ -641,8 +697,12 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               pickedUp.current = false;
               swiping.current = false;
               swipeStart.current = null;
-              setSwipeX(null);
-              setDrag((d) => (d?.released ? d : null));
+              setSwipeActive(false);
+              setOverQuadrant(null);
+              if (!releasedRef.current) {
+                resetCard();
+                setPhase("idle");
+              }
             }}
             onContextMenu={(e) => e.preventDefault()}
             ref={sceneRef}
@@ -670,15 +730,37 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           </div>
         </div>
 
-        {flipped && (
-          // Visually hidden so screen-reader and keyboard users can still grade without dragging.
-          <div role="group" aria-label="Grade this card" className="sr-only">
+        {flipped && gradeMode === "buttons" ? (
+          <div role="group" aria-label="Grade this card" className="grid grid-cols-4 gap-2">
             {GRADES.map(({ rating, label }) => (
-              <button key={rating} type="button" onClick={() => void grade(rating)} disabled={busy}>
-                {label}, {mode === "cram" ? hint(rating) : `next review in ${hint(rating)}`}
+              <button
+                key={rating}
+                type="button"
+                onClick={() => void grade(rating)}
+                disabled={busy}
+                aria-label={`${label}, ${mode === "cram" ? hint(rating) : `next review in ${hint(rating)}`}`}
+                className="flex min-h-14 flex-col items-center justify-center rounded-row bg-surface-secondary px-1 disabled:opacity-50"
+              >
+                <span className="text-body-sm font-semibold">{label}</span>
+                <span aria-hidden="true" className="text-caption text-text-secondary">
+                  {hint(rating)}
+                </span>
               </button>
             ))}
           </div>
+        ) : (
+          <>
+            {flipped && (
+              // Visually hidden so screen-reader and keyboard users can still grade without dragging.
+              <div role="group" aria-label="Grade this card" className="sr-only">
+                {GRADES.map(({ rating, label }) => (
+                  <button key={rating} type="button" onClick={() => void grade(rating)} disabled={busy}>
+                    {label}, {mode === "cram" ? hint(rating) : `next review in ${hint(rating)}`}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <div className="flex gap-2">
@@ -724,15 +806,11 @@ export function ReviewScreen({ deckId, onExit }: Props) {
       <div
         aria-hidden
         className={`pointer-events-none fixed inset-0 z-30 grid grid-cols-2 grid-rows-2 gap-0.5 transition-opacity duration-150 ${
-          drag && !drag.released ? "opacity-100" : "opacity-0"
+          phase === "held" ? "opacity-100" : "opacity-0"
         }`}
       >
         {QUADRANTS.map(({ rating, label, activeTint }) => {
-          const active =
-            !!drag &&
-            !drag.released &&
-            Math.hypot(drag.x - drag.startX, drag.y - drag.startY) >= DRAG_START_PX &&
-            quadrantAt(drag.x, drag.y) === rating;
+          const active = phase === "held" && overQuadrant === rating;
           return (
             <div
               key={rating}
@@ -741,7 +819,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               }`}
             >
               <p
-                className={`text-center text-[44px] font-extrabold uppercase italic leading-[48px] ${
+                className={`text-center text-quadrant font-extrabold uppercase italic ${
                   active ? "text-text-primary" : "text-text-tertiary"
                 }`}
               >
@@ -754,32 +832,28 @@ export function ReviewScreen({ deckId, onExit }: Props) {
 
       {cramIntro && (
         <div
+          ref={cramRef}
           role="dialog"
           aria-modal="true"
           aria-label="Cram mode activated"
+          tabIndex={-1}
           onClick={() => setCramIntro(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-action-primary text-action-primary-text"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setCramIntro(false);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-action-primary text-action-primary-text outline-none"
         >
-          <div aria-hidden className="cram-flash pointer-events-none absolute inset-0 bg-action-primary-text" />
-          <div className="cram-shake relative flex flex-col items-center gap-6 px-inset text-center">
-            <div className="relative size-48">
-              <span aria-hidden className="cram-ring absolute inset-0 rounded-pill border-2 border-action-primary-text" />
-              <span
-                aria-hidden
-                className="cram-ring cram-ring-late absolute inset-0 rounded-pill border-2 border-action-primary-text"
-              />
-              <BoltIcon className="cram-bolt size-48" />
-            </div>
-            <h2 className="text-h1 font-bold uppercase">
-              <span className="cram-word cram-word-1">Cram</span>{" "}
-              <span className="cram-word cram-word-2">mode</span>{" "}
-              <span className="cram-word cram-word-3">activated</span>
-            </h2>
+          <div className="flex max-w-120 flex-col items-center gap-6 px-inset text-center">
+            <BoltIcon className="cram-bolt size-32" />
+            <h2 className="cram-title text-h1 font-bold uppercase">Cram mode activated</h2>
             <p className="cram-copy max-w-xs text-body opacity-80">
               Every card in this deck will appear, weakest first. Easy cards are mixed in after every {CRAM_WEAK_RUN}{" "}
               harder ones. Your review schedule won't change.
             </p>
-            <p className="cram-tap text-caption">Tap to start</p>
+            <p className="cram-copy text-caption">Tap to start</p>
           </div>
         </div>
       )}

@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createDeck } from "../data/decks";
 import { MAX_IMPORT_CHARS, parseCards, type DelimiterKind } from "../import/parseCards";
 import { BackButton } from "./BackButton";
-import { primaryButton, secondaryButton } from "./buttons";
+import { fieldEdge, primaryButton, secondaryButton } from "./buttons";
 import { FileTextIcon, TypeIcon } from "./icons";
 
 interface Props {
@@ -49,6 +49,17 @@ export function ImportScreen({ onBack, onCreated }: Props) {
   const warnings = result.issues.filter((i) => i.severity === "warning");
   const canCreate = result.cards.length > 0 && name.trim() !== "" && !busy && !(delimiter === "custom" && !custom);
 
+  /** Radio-group keys: arrows move the selection and focus together; only the selected radio is a tab stop. */
+  function onSeparatorKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const at = OPTIONS.findIndex((o) => o.kind === delimiter);
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
+    const next = OPTIONS[(at + step + OPTIONS.length) % OPTIONS.length];
+    e.currentTarget.querySelector<HTMLElement>(`[data-kind="${next.kind}"]`)?.focus();
+    setDelimiter(next.kind);
+  }
+
   async function onFile(file: File | undefined) {
     if (fileInput.current) fileInput.current.value = "";
     if (!file) return;
@@ -91,7 +102,7 @@ export function ImportScreen({ onBack, onCreated }: Props) {
 
       <main className="flex-1 space-y-4 px-inset pb-6">
         <div>
-          <div className="relative min-h-44 rounded-feature border-2 border-dashed border-surface-tertiary">
+          <div className="relative min-h-44 rounded-feature border-2 border-dashed border-field-edge">
             {text === "" && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
                 <FileTextIcon className="mb-1 size-7" />
@@ -136,7 +147,12 @@ export function ImportScreen({ onBack, onCreated }: Props) {
               </span>
             )}
           </div>
-          <div role="radiogroup" aria-labelledby="sep-label" className="mt-2 flex flex-wrap gap-2">
+          <div
+            role="radiogroup"
+            aria-labelledby="sep-label"
+            onKeyDown={onSeparatorKey}
+            className="mt-2 flex flex-wrap gap-2"
+          >
             {OPTIONS.map(({ kind, label }) => {
               const selected = delimiter === kind;
               return (
@@ -145,6 +161,8 @@ export function ImportScreen({ onBack, onCreated }: Props) {
                   type="button"
                   role="radio"
                   aria-checked={selected}
+                  data-kind={kind}
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => setDelimiter(kind)}
                   className={`min-h-11 rounded-pill px-4 text-label ${
                     selected ? "bg-action-primary font-semibold text-action-primary-text" : "bg-surface-secondary font-medium text-text-primary"
@@ -168,7 +186,7 @@ export function ImportScreen({ onBack, onCreated }: Props) {
                 placeholder="Type your separator, e.g. ;;"
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="h-12 w-full rounded-input bg-surface px-4 placeholder:text-text-tertiary"
+                className={`h-12 w-full rounded-input bg-surface px-4 placeholder:text-text-tertiary ${fieldEdge}`}
               />
             </div>
           )}
@@ -231,7 +249,7 @@ export function ImportScreen({ onBack, onCreated }: Props) {
             value={name}
             onChange={(e) => setName(e.target.value.slice(0, 200))}
             placeholder="e.g. Biology chapter 3"
-            className="mt-1 h-12 w-full rounded-input bg-surface px-4 placeholder:text-text-tertiary"
+            className={`mt-1 h-12 w-full rounded-input bg-surface px-4 placeholder:text-text-tertiary ${fieldEdge}`}
           />
         </div>
 

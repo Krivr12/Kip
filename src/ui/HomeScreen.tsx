@@ -4,7 +4,7 @@ import { loadDeckRows, type DeckRow } from "../data/deckRows";
 import { BackupBanner } from "./BackupBanner";
 import { primaryButton } from "./buttons";
 import { DeckList } from "./DeckList";
-import { CalendarIcon, ChevronRightIcon, PlayIcon, SettingsIcon } from "./icons";
+import { ChevronRightIcon, PlayIcon, SettingsIcon } from "./icons";
 
 interface Props {
   onImport: () => void;
@@ -26,7 +26,7 @@ function greeting(): string {
   return "Good evening!";
 }
 
-/** Home: today's overview, the review action, an exam-plan placeholder and the latest decks. */
+/** Home: today's overview, the review action and the latest decks. */
 export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSettings, offlineReady }: Props) {
   const [decks, setDecks] = useState<DeckRow[] | null>(null);
   const [backup, setBackup] = useState<BackupStatus>({});
@@ -48,7 +48,7 @@ export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSet
     <div className="flex flex-1 flex-col">
       <header className="pt-safe px-inset">
         <div className="flex items-center justify-between py-2">
-          <h1 className="text-h2 font-bold">Kip</h1>
+          <p className="text-h2 font-bold">Kip</p>
           <button
             type="button"
             onClick={onOpenSettings}
@@ -64,12 +64,12 @@ export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSet
         {backup.nudge && <BackupBanner reason={backup.nudge} onChanged={refresh} />}
 
         <section aria-label="Today">
-          <h2 className="text-h1 font-bold">{greeting()}</h2>
+          <h1 className="text-h1 font-bold">{greeting()}</h1>
           <p className="text-body-sm text-text-secondary">Keep going with your studies.</p>
 
           {totalDue > 0 && (
             <>
-              <img src={assetUrl("kip-home.png")} alt="" className="mx-auto my-3 h-44" />
+              <img src={assetUrl("kip-home.png")} alt="" width={418} height={470} decoding="async" className="mx-auto my-3 h-44 w-auto" />
               <p>
                 <span className="text-display font-bold tabular-nums">{totalDue.toLocaleString()}</span>{" "}
                 <span className="text-body-sm text-text-secondary">{totalDue === 1 ? "card due" : "cards due"}</span>
@@ -88,25 +88,13 @@ export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSet
 
         {hasDecks && totalDue === 0 && (
           <section className="flex items-center gap-3 rounded-card bg-surface p-4 shadow-card">
-            <img src={assetUrl("kip-sleeping.png")} alt="" className="size-16 shrink-0" />
+            <img src={assetUrl("kip-sleeping.png")} alt="" width={480} height={480} decoding="async" className="size-16 shrink-0" />
             <div>
               <p className="text-body font-semibold">All done for today!</p>
               <p className="text-body-sm text-text-secondary">Sleep helps you remember.</p>
             </div>
           </section>
         )}
-
-        {/* Placeholder: exam-based review plans are a future feature. */}
-        <section
-          aria-label="Exam review plan"
-          className="flex items-center gap-3 rounded-card bg-surface px-4 py-3 shadow-card"
-        >
-          <CalendarIcon className="size-6 shrink-0 text-icon-secondary" />
-          <div className="min-w-0 flex-1">
-            <p className="text-body font-semibold">Exam review plan</p>
-            <p className="text-body-sm text-text-secondary">Plan your reviews for upcoming exams. Coming soon.</p>
-          </div>
-        </section>
 
         <section aria-labelledby="decks-heading">
           <div className="flex items-center justify-between">
@@ -126,7 +114,7 @@ export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSet
           </div>
           {decks === null ? null : decks.length === 0 ? (
             <div className="mt-1 flex flex-col items-center rounded-feature bg-surface p-6 text-center shadow-card">
-              <img src={assetUrl("kip-waving.png")} alt="" className="h-28" />
+              <img src={assetUrl("kip-waving.png")} alt="" width={416} height={515} decoding="async" className="h-28 w-auto" />
               <h3 className="mt-3 text-h3 font-semibold">Paste your first deck</h3>
               <p className="mt-1 text-body-sm text-text-secondary">
                 Import from Quizlet, CSV, or just paste your notes.

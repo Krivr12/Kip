@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { DeckScreen } from "./ui/DeckScreen";
 import { DecksScreen } from "./ui/DecksScreen";
@@ -12,6 +12,16 @@ import { TabBar, type Tab } from "./ui/TabBar";
 /** A full-screen flow opened over a tab. Going back returns to that tab. */
 type Overlay = { name: "import" } | { name: "deck"; deckId: string } | { name: "review"; deckId: string };
 
+const TAB_TITLES: Record<Tab, string> = { home: "Kip", decks: "Your decks", stats: "Stats", settings: "Settings" };
+
+/** Window title for the screen being shown. */
+function screenTitle(tab: Tab, overlay: Overlay | null): string {
+  if (overlay?.name === "import") return "Create a deck · Kip";
+  if (overlay?.name === "deck") return "Deck · Kip";
+  if (overlay?.name === "review") return "Review · Kip";
+  return tab === "home" ? "Kip" : `${TAB_TITLES[tab]} · Kip`;
+}
+
 /** Simple in-memory navigation: one active tab, plus an optional full-screen flow on top. */
 export function App() {
   const [tab, setTab] = useState<Tab>("home");
@@ -21,6 +31,22 @@ export function App() {
     offlineReady: [offlineReady],
     updateServiceWorker,
   } = useRegisterSW();
+
+  // Screens swap without a page load, so tell assistive tech: set the window title and move focus to the new
+  // screen's heading. Skipped on the first render so the app does not steal focus when it opens.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    document.title = screenTitle(tab, overlay);
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const heading = document.querySelector<HTMLElement>("h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }, [tab, overlay]);
 
   const close = () => setOverlay(null);
   const openDeck = (deckId: string) => setOverlay({ name: "deck", deckId });

@@ -10,12 +10,18 @@ import {
 } from "../data/review";
 import { setSetting } from "../data/settings";
 import { DataPanel } from "./DataPanel";
+import { getGradeMode, setGradeMode, type GradeMode } from "./gradeMode";
 import { getTheme, setTheme, type Theme } from "./theme";
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
   { value: "system", label: "System" },
+];
+
+const GRADE_MODES: { value: GradeMode; label: string }[] = [
+  { value: "drag", label: "Drag the card" },
+  { value: "buttons", label: "Buttons" },
 ];
 
 const PRESETS = [
@@ -43,7 +49,7 @@ function Segmented<T extends string | number>({
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={`min-h-10 flex-1 rounded-pill text-body-sm font-semibold ${
+          className={`min-h-11 flex-1 rounded-pill text-body-sm font-semibold ${
             value === o.value ? "bg-surface shadow-card" : "text-text-secondary"
           }`}
         >
@@ -111,6 +117,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 export function SettingsScreen() {
   const [backup, setBackup] = useState<BackupStatus>({});
   const [theme, setThemeState] = useState<Theme>(getTheme);
+  const [gradeMode, setGradeModeState] = useState<GradeMode>(getGradeMode);
   const [limits, setLimits] = useState<ReviewLimits>({
     retention: DEFAULT_RETENTION,
     newPerDay: DEFAULT_NEW_PER_DAY,
@@ -162,6 +169,23 @@ export function SettingsScreen() {
             />
             <p className="mt-2 text-body-sm text-text-secondary">
               {preset?.hint ?? `${Math.round(limits.retention * 100)}% (custom)`}
+            </p>
+          </div>
+          <div>
+            <p className="mb-2 text-label font-semibold text-text-secondary">Grading</p>
+            <Segmented
+              label="Grading"
+              options={GRADE_MODES}
+              value={gradeMode}
+              onChange={(m) => {
+                setGradeModeState(m);
+                setGradeMode(m);
+              }}
+            />
+            <p className="mt-2 text-body-sm text-text-secondary">
+              {gradeMode === "drag"
+                ? "Hold a card and drag it to a corner to grade it."
+                : "Four buttons appear under the card once you show the answer."}
             </p>
           </div>
           <Stepper

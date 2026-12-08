@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { addCard, deleteCard, MAX_CARD_CHARS, updateCardText } from "../data/cards";
 import type { Card } from "../db/db";
-import { primaryButton, secondaryButton } from "./buttons";
+import { fieldEdge, primaryButton, secondaryButton } from "./buttons";
 import { Sheet } from "./Sheet";
 
 interface Props {
@@ -61,7 +61,7 @@ export function CardSheet({ deckId, card, onClose, onSaved }: Props) {
           onChange={(e) => setFront(e.target.value)}
           maxLength={MAX_CARD_CHARS}
           rows={3}
-          className="mt-1 block w-full resize-y rounded-input bg-surface-secondary p-3 placeholder:text-text-tertiary"
+          className={`mt-1 block w-full resize-y rounded-input bg-surface-secondary p-3 placeholder:text-text-tertiary ${fieldEdge}`}
         />
       </div>
       <div>
@@ -74,7 +74,7 @@ export function CardSheet({ deckId, card, onClose, onSaved }: Props) {
           onChange={(e) => setBack(e.target.value)}
           maxLength={MAX_CARD_CHARS}
           rows={4}
-          className="mt-1 block w-full resize-y rounded-input bg-surface-secondary p-3 placeholder:text-text-tertiary"
+          className={`mt-1 block w-full resize-y rounded-input bg-surface-secondary p-3 placeholder:text-text-tertiary ${fieldEdge}`}
         />
       </div>
       {error && (

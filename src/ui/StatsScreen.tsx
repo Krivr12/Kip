@@ -41,7 +41,7 @@ export function StatsScreen() {
       <main className="flex-1 space-y-4 px-inset pb-6">
         {stats === null ? null : empty ? (
           <div className="flex flex-col items-center rounded-feature bg-surface p-6 text-center shadow-card">
-            <img src={assetUrl("kip-sleeping.png")} alt="" className="size-28" />
+            <img src={assetUrl("kip-sleeping.png")} alt="" width={480} height={480} decoding="async" className="size-28" />
             <h2 className="mt-3 text-h3 font-semibold">Nothing to show yet</h2>
             <p className="mt-1 text-body-sm text-text-secondary">Study a deck and your progress will show up here.</p>
           </div>
@@ -54,7 +54,7 @@ export function StatsScreen() {
                   type="button"
                   onClick={() => setRange(r.value)}
                   aria-pressed={range === r.value}
-                  className={`min-h-9 flex-1 rounded-pill text-body-sm font-semibold ${
+                  className={`min-h-11 flex-1 rounded-pill text-body-sm font-semibold ${
                     range === r.value ? "bg-surface shadow-card" : "text-text-secondary"
                   }`}
                 >
@@ -62,16 +62,6 @@ export function StatsScreen() {
                 </button>
               ))}
             </div>
-
-            <section aria-label="Streak" className="rounded-card bg-surface p-4 shadow-card">
-              <p>
-                <span className="text-display font-bold tabular-nums">{stats.streak}</span>{" "}
-                <span className="text-body-sm text-text-secondary">day streak</span>
-              </p>
-              <p className="text-body-sm text-text-secondary">
-                {stats.streak === 0 ? "Review a card today to start a streak." : "Days in a row with at least one review."}
-              </p>
-            </section>
 
             <div className="grid grid-cols-2 gap-3">
               <section aria-label="Retention rate" className="rounded-card bg-surface p-4 shadow-card">
@@ -85,6 +75,15 @@ export function StatsScreen() {
                 <p className="text-body-sm text-text-secondary">Total reviews</p>
               </section>
             </div>
+
+            <section aria-label="Streak" className="rounded-card bg-surface p-4 shadow-card">
+              <p className="text-body font-semibold tabular-nums">
+                {stats.streak} {stats.streak === 1 ? "day" : "days"} in a row
+              </p>
+              <p className="text-body-sm text-text-secondary">
+                {stats.streak === 0 ? "Review a card today to start a streak." : "Days in a row with at least one review."}
+              </p>
+            </section>
 
             <section aria-labelledby="states-heading" className="rounded-card bg-surface p-4 shadow-card">
               <h2 id="states-heading" className="text-h3 font-semibold">
@@ -115,7 +114,7 @@ export function StatsScreen() {
                   <li key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
                     <span className="text-caption font-semibold tabular-nums">{n}</span>
                     <div
-                      className="w-full rounded-t-md bg-progress-fill"
+                      className="w-full rounded-t-bar bg-progress-fill"
                       style={{ height: `${Math.max(4, (n / maxForecast) * 72)}px`, opacity: n === 0 ? 0.2 : 1 }}
                     />
                     <span className="text-caption text-text-secondary">{weekday(i)}</span>
