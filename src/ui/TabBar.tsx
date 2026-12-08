@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { BarChartIcon, HomeIcon, LayersIcon, PlusIcon, SettingsIcon } from "./icons";
+import { BarChartIcon, CalendarIcon, HomeIcon, LayersIcon, PlusIcon } from "./icons";
 
-export type Tab = "home" | "decks" | "stats" | "settings";
+/** Settings has no tab; it opens from the gear icon on Home. */
+export type Tab = "home" | "decks" | "exams" | "stats" | "settings";
 
 interface Props {
   active: Tab;
@@ -13,7 +14,7 @@ const ITEMS: { tab: Tab; label: string; icon: ReactNode }[] = [
   { tab: "home", label: "Home", icon: <HomeIcon className="size-[22px]" /> },
   { tab: "decks", label: "Decks", icon: <LayersIcon className="size-[22px]" /> },
   { tab: "stats", label: "Stats", icon: <BarChartIcon className="size-[22px]" /> },
-  { tab: "settings", label: "Settings", icon: <SettingsIcon className="size-[22px]" /> },
+  { tab: "exams", label: "Exams", icon: <CalendarIcon className="size-[22px]" /> },
 ];
 
 /** Floating pill navigation (DESIGN.md section 12.0), shaped like the Study Deck button. The centre button starts a deck import. */

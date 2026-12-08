@@ -101,14 +101,15 @@ const ScrollStack = ({
     };
 
     measure();
-    window.addEventListener("scroll", schedule, { passive: true });
+    // Capture phase: scroll events do not bubble, and the list may scroll inside a container instead of the window.
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", measure);
     const observer = new ResizeObserver(measure);
     cards.forEach((card) => observer.observe(card));
 
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", measure);
       observer.disconnect();
       wrap.style.height = "";

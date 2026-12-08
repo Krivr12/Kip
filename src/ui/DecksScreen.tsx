@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { loadDeckRows, type DeckRow } from "../data/deckRows";
 import { fieldEdge, primaryButton } from "./buttons";
 import { DeckList } from "./DeckList";
-import { ChevronDownIcon, PlusIcon, SearchIcon } from "./icons";
+import { ChevronDownIcon, SearchIcon } from "./icons";
 import { useMenu } from "./useMenu";
 
 interface Props {
@@ -17,7 +17,7 @@ const SORT_LABELS: Record<SortKey, string> = { date: "Date created", name: "Name
 
 /**
  * Decks tab: search by deck name, sort by date created (newest first) or name.
- * The title, search, and sort row stay pinned at the top while the deck list scrolls under them.
+ * The title, search, and sort row stay fixed at the top. Only the deck list scrolls.
  */
 export function DecksScreen({ onImport, onOpenDeck }: Props) {
   const [decks, setDecks] = useState<DeckRow[] | null>(null);
@@ -28,7 +28,7 @@ export function DecksScreen({ onImport, onOpenDeck }: Props) {
   const headerRef = useRef<HTMLDivElement>(null);
   const { triggerRef, menuRef, onKeyDown } = useMenu(sortOpen, () => setSortOpen(false));
 
-  // The pile fans out just below the sticky header. Re-measure when the header changes size.
+  // The pile fans out just below the header. Re-measure when the header changes size.
   useLayoutEffect(() => {
     const el = headerRef.current;
     if (!el) return undefined;
@@ -52,19 +52,11 @@ export function DecksScreen({ onImport, onOpenDeck }: Props) {
   }, []);
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div ref={headerRef} className="sticky top-0 z-30 bg-background/60 px-inset pt-safe pb-2 backdrop-blur-xl backdrop-saturate-150">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div ref={headerRef} className="px-inset pt-safe pb-2">
         <header>
-          <div className="flex items-center justify-between py-2">
-            <h1 className="text-h1 font-bold">Your decks</h1>
-            <button
-              type="button"
-              onClick={onImport}
-              aria-label="Add a deck"
-              className="flex size-11 items-center justify-center rounded-pill bg-action-primary text-action-primary-text"
-            >
-              <PlusIcon className="size-5" />
-            </button>
+          <div className="py-2">
+            <h1 className="text-h1 font-bold">Decks</h1>
           </div>
         </header>
         {decks !== null && decks.length > 0 && (
@@ -125,7 +117,7 @@ export function DecksScreen({ onImport, onOpenDeck }: Props) {
           </div>
         )}
       </div>
-      <main className="flex-1 overflow-x-clip px-inset pt-1 pb-6">
+      <main className="min-h-0 flex-1 overflow-y-auto overflow-x-clip px-inset pt-1 pb-6">
         {decks === null ? null : decks.length === 0 ? (
           <div className="flex flex-col items-center rounded-feature bg-surface p-6 text-center shadow-card">
             <img src={assetUrl("kip-waving.png")} alt="" width={416} height={515} decoding="async" className="h-28 w-auto" />

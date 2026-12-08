@@ -2,20 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { getBackupStatus, type BackupStatus } from "../data/backup";
 import { loadDeckRows, type DeckRow } from "../data/deckRows";
 import { BackupBanner } from "./BackupBanner";
-import { primaryButton } from "./buttons";
-import { DeckList } from "./DeckList";
-import { ChevronRightIcon, SettingsIcon } from "./icons";
+import { CalendarIcon, ChevronRightIcon, SettingsIcon } from "./icons";
 
 interface Props {
-  onImport: () => void;
-  onOpenDeck: (deckId: string) => void;
   onReview: (deckId: string) => void;
-  onSeeAll: () => void;
+  onOpenExams: () => void;
   onOpenSettings: () => void;
-  offlineReady: boolean;
 }
-
-const LATEST_DECKS = 4;
 
 const assetUrl = (name: string) => `${import.meta.env.BASE_URL}${name}`;
 
@@ -26,8 +19,8 @@ function greeting(): string {
   return "Good evening!";
 }
 
-/** Home: today's overview, the review action and the latest decks. */
-export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSettings, offlineReady }: Props) {
+/** Home: today's overview, the review action, the week, and upcoming exams. */
+export function HomeScreen({ onReview, onOpenExams, onOpenSettings }: Props) {
   const [decks, setDecks] = useState<DeckRow[] | null>(null);
   const [backup, setBackup] = useState<BackupStatus>({});
 
@@ -159,37 +152,30 @@ export function HomeScreen({ onImport, onOpenDeck, onReview, onSeeAll, onOpenSet
           </section>
         )}
 
-        <section aria-labelledby="decks-heading">
+        <section aria-labelledby="exams-heading">
           <div className="flex items-center justify-between">
-            <h2 id="decks-heading" className="text-h3 font-semibold">
-              Your decks
+            <h2 id="exams-heading" className="text-h3 font-semibold">
+              Exams
             </h2>
-            {hasDecks && (
-              <button
-                type="button"
-                onClick={onSeeAll}
-                className="-mr-2 flex min-h-11 items-center gap-1 px-2 text-body-sm font-medium text-text-secondary"
-              >
-                See all
-                <ChevronRightIcon className="size-4" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onOpenExams}
+              className="-mr-2 flex min-h-11 items-center gap-1 px-2 text-body-sm font-medium text-text-secondary"
+            >
+              Add exam
+              <ChevronRightIcon className="size-4" />
+            </button>
           </div>
-          {decks === null ? null : decks.length === 0 ? (
-            <div className="mt-1 flex flex-col items-center rounded-feature bg-surface p-6 text-center shadow-card">
-              <img src={assetUrl("kip-waving.png")} alt="" width={416} height={515} decoding="async" className="h-28 w-auto" />
-              <h3 className="mt-3 text-h3 font-semibold">Paste your first deck</h3>
-              <p className="mt-1 text-body-sm text-text-secondary">
-                Import from Quizlet, CSV, or just paste your notes.
-                {offlineReady ? " Works offline." : ""}
-              </p>
-              <button type="button" onClick={onImport} className={`${primaryButton} mt-4 max-w-56`}>
-                Import Deck
-              </button>
+          {/* No exam data exists yet, so the section shows an empty state in the same card style as an exam row. */}
+          <div className="mt-3 flex items-center gap-3 rounded-card bg-surface p-4 shadow-card">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-card bg-surface-secondary">
+              <CalendarIcon className="size-5 text-icon-secondary" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-body font-semibold">No exams yet</p>
+              <p className="text-body-sm text-text-secondary">Add an exam date to plan your reviews.</p>
             </div>
-          ) : (
-            <DeckList decks={decks.slice(0, LATEST_DECKS)} onOpenDeck={onOpenDeck} />
-          )}
+          </div>
         </section>
       </main>
     </div>
