@@ -10,7 +10,8 @@ Read this file at the start of every session and follow it on every prompt. It a
 - Task list and milestones: [TASKS.md](./TASKS.md). Check it at the start of every session to pick up the next task, and tick items (`[x]`) as they are completed. Do not start work that is not listed there without asking.
 
 ## Project Docs (agent-docs/)
-- Design system, UI, and CSS rules: [agent-docs/DESIGN.md](./agent-docs/DESIGN.md). Follow it for any UI work.
+- Design system, UI, and CSS rules: [agent-docs/DESIGN.md](./agent-docs/DESIGN.md) (Liquid Glass). It is the single source of truth for any UI work. Read the sections your task touches before editing UI.
+- Design code reference: [assets/kip_liquid_glass_flashcards.html](./assets/kip_liquid_glass_flashcards.html). Use it for markup, tokens and CSS patterns. If it disagrees with DESIGN.md, DESIGN.md wins.
 - Security measures and best practices: [agent-docs/SECURITY.md](./agent-docs/SECURITY.md). Follow it for any code that touches data, files, imports, or the network.
 
 ## Rules
@@ -57,7 +58,15 @@ Read this file at the start of every session and follow it on every prompt. It a
 - Do not add anything in the "Intentionally Excluded" list without asking.
 - Add tests only when the user asks for them.
 
-### 6. Token efficiency
+### 6. Design rules (from agent-docs/DESIGN.md)
+- No mascot or illustrations anywhere. The Kip fox is retired; do not add `kip-*.png` art or new illustrations. Empty states use a small line icon and plain copy.
+- Style with the tokens and utilities in `src/index.css` (`glass`, `glass-strong`, `glass-hero`, `glass-dock`, `font-serif`, `font-mono`, color tokens). Never hard-code hex values or inline colors in components.
+- Fonts: Instrument Serif for display text, Bricolage Grotesque for UI, JetBrains Mono for numbers. Self-hosted only; never load fonts or scripts from a CDN.
+- Readable text is at least 12px with 4.5:1 contrast in light, dark and reduce-transparency modes.
+- Every tap target is at least 44 × 44px. Scrollable screens keep 116px bottom clearance above the floating dock or sticky CTA.
+- Respect Reduce motion and Reduce transparency (both the OS setting and the in-app toggles).
+
+### 7. Token efficiency
 - Keep token use low. Read only the lines you need, and use grep or line ranges for large files.
 - When editing a file, change only the affected part with a targeted edit. Do not rewrite the whole file.
 - For [WORKLOG.md](./WORKLOG.md), only append new entries with `fs_append`. Never read or rewrite the whole file to add one.

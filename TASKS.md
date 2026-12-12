@@ -95,12 +95,27 @@ Legend: `[ ]` todo · `[x]` done · **P0** = launch blocker · **P1** = should s
 - [ ] **P0** Test on real iPhone (installed PWA) and a small-screen device; verify safe areas and keyboard behavior
 - [ ] **P0** Test with large decks (2,000+ cards) for speed
 - [ ] **P0** Accessibility pass: contrast on gray text and buttons, tap targets ≥ 44 pt, screen-reader labels
-- [ ] **P1** Kip mascot in 3 states (idle, correct/celebrate, sleeping); toggle to hide
+- ~~**P1** Kip mascot in 3 states (idle, correct/celebrate, sleeping); toggle to hide~~ Dropped: the mascot is retired in the Liquid Glass redesign.
 - [ ] **P1** Landing page with "Quizlet alternative" and "Quizlet import" SEO copy
 - [ ] **P1** Recruit 10 students; track day-3 and day-7 return
 - [ ] **P2** Product Hunt / Show HN / Reddit launch plan
 
 **Done when:** 10 students used it for a week and at least 5 came back on day 7.
+
+---
+
+## Milestone 7 — Liquid Glass Redesign (branch `feature/liquid-glass`)
+Rules: [agent-docs/DESIGN.md](./agent-docs/DESIGN.md). Code reference: [assets/kip_liquid_glass_flashcards.html](./assets/kip_liquid_glass_flashcards.html).
+- [x] **P0** Docs: new DESIGN.md in `agent-docs/`, AGENT.md points to it and the HTML reference
+- [ ] **P0** Foundation: self-hosted fonts, light/dark/reduce-transparency tokens, glass utilities, ambient mesh, 12px text floor
+- [ ] **P0** Remove the mascot from every screen and delete `public/kip-*.png`
+- [ ] **P0** Shared components: floating glass dock with fade scrim, glass sheets, 44px glass icon buttons
+- [ ] **P0** Restyle Home, Decks, Deck Detail, Review, Stats, Settings, Create Deck
+- [ ] **P1** Exams: stored exams (name, date, linked deck), Exams tab, Add/edit exam sheet, Home exam rows, week-strip exam and activity dots; included in backups
+- [ ] **P1** Study modes: Spaced review, One pass, Endless, with a mode picker sheet on Deck Detail and Home
+- [ ] **P1** Deck actions sheet: Export, Duplicate, Rename, Reset progress, Delete
+- [ ] **P1** Settings: Reduce motion and Reduce transparency toggles, Backup reminder toggle
+- [ ] **P0** Verify: typecheck, build, light/dark/reduce-transparency screenshots, contrast and tap-target checks
 
 ---
 

@@ -5,7 +5,7 @@
 Kip is an offline-first flashcard and active-recall app that uses the FSRS spaced-repetition algorithm. Users paste a deck and start studying in about 10 seconds. There is no account, no ads, and all data stays on the device. Platform: mobile-first PWA, later wrapped for Android and iOS.
 
 **Design principles**
-- Calm, minimalist UI with the **Kip mascot** (states: idle, studying, correct, wrong, done for the day, sleeping).
+- Calm, minimalist Liquid Glass UI (see agent-docs/DESIGN.md). No mascot: personality comes from typography, frosted glass and motion.
 - No sign-up, onboarding quiz, loading spinners, ads, hearts, or paywalls.
 - One-handed mobile use. Respect safe areas (notch and home indicator).
 - Fast review: keyboard shortcuts on desktop, drag-to-grade quadrants on mobile.
@@ -15,7 +15,7 @@ Kip is an offline-first flashcard and active-recall app that uses the FSRS space
 ## 1. Pages / Screens
 
 ### 1.1 Home (Today)
-- Greeting with Kip mascot state.
+- Greeting by time of day.
 - Due cards count and a primary **Start Review** button.
 - Daily progress (reviews done, new cards done, streak, optional).
 - Exam countdown card(s) with days left and today's load.
@@ -56,7 +56,7 @@ Kip is an offline-first flashcard and active-recall app that uses the FSRS space
 - Progress bar, remaining count, undo, edit card, suspend, and exit.
 - Progressive hint button (first letters, word count, partial reveal).
 - Cloze cards render the blanks inline.
-- Session complete screen: stats, Kip celebration, "go to sleep" message.
+- Session complete screen: reviewed, accuracy and time, with Study again and Back to deck.
 
 ### 1.7 Study Modes
 - **Classic Flip:** the default review.
@@ -164,5 +164,5 @@ Kip is an offline-first flashcard and active-recall app that uses the FSRS space
 | Phase | Screens / features |
 | :--- | :--- |
 | **1: PWA** | Home, Decks, Deck Detail, Import (paste/CSV), PDF Import (parser + AI Bridge), Review Session (Flip + Type), Practice Test, Settings, Backup |
-| **2: Android** | Kip mascot states, Cloze, Exam Countdown, Cram mode, Stats |
+| **2: Android** | Cloze, Exam Countdown, Cram mode, Stats |
 | **3: Polish / iOS** | Image Occlusion, on-device LLM PDF-to-quiz, Anki `.apkg` import, optional encrypted sync |

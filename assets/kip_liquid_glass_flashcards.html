@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kip — Liquid Glass Flashcards</title>
+
+  <!-- Google Fonts: Instrument Serif, Bricolage Grotesque, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS: APPLE LIQUID GLASS (LIGHT, DARK & REDUCE TRANSPARENCY)
+       ========================================================================== */
+    :root {
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-sans: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+      /* Light Liquid Glass Palette — High-contrast secondary text (>= 4.5:1) */
+      --stage-bg: #e7eaf0;
+      --canvas-bg: #f3f5f9;
+      --canvas-rgb: 243, 245, 249;
+      --text-primary: #111318;
+      --text-secondary: #3F4452; /* ~9:1 on white, ~7.5:1 on frosted glass */
+
+      --glass-bg: rgba(255, 255, 255, 0.64);
+      --glass-bg-strong: rgba(255, 255, 255, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-border-subtle: rgba(17, 19, 24, 0.12);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(17, 19, 24, 0.04);
+      --glass-shadow: 0 10px 30px -10px rgba(18, 24, 40, 0.09), 0 2px 8px -2px rgba(18, 24, 40, 0.05);
+
+      /* Smoked Obsidian Hero Card */
+      --hero-bg: rgba(17, 19, 25, 0.88);
+      --hero-border: rgba(255, 255, 255, 0.18);
+      --hero-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --hero-text: #ffffff;
+      --hero-subtext: #CBD2E1; /* High contrast on dark hero */
+
+      /* Dock, Pills & CTAs */
+      --dock-bg: rgba(255, 255, 255, 0.76);
+      --pill-active-bg: rgba(17, 19, 24, 0.09);
+      --cta-bg: #13151B;
+      --cta-text: #ffffff;
+
+      /* Accents */
+      --orange-accent: #C94612;     /* >= 4.5:1 on light glass & white text on fill */
+      --orange-dot: #E05A1E;
+      --orange-soft-bg: rgba(201, 70, 18, 0.11);
+      --hard-bg: #E1E4EC;
+      --hard-text: #1A1D26;
+
+      /* Ambient Pastel Orbs */
+      --orb-1: rgba(212, 202, 246, 0.72);
+      --orb-2: rgba(247, 221, 204, 0.68);
+      --orb-3: rgba(192, 222, 246, 0.68);
+    }
+
+    [data-theme="dark"] {
+      --stage-bg: #07080b;
+      --canvas-bg: #0c0e14;
+      --canvas-rgb: 12, 14, 20;
+      --text-primary: #F5F7FB;
+      --text-secondary: #C4CAD8; /* >= 8:1 on dark glass */
+
+      --glass-bg: rgba(28, 32, 44, 0.62);
+      --glass-bg-strong: rgba(34, 39, 54, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --glass-border-subtle: rgba(255, 255, 255, 0.12);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+      --glass-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.6), 0 2px 10px -2px rgba(0, 0, 0, 0.4);
+
+      --hero-bg: rgba(24, 29, 44, 0.88);
+      --hero-border: rgba(255, 255, 255, 0.22);
+      --hero-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      --hero-text: #FFFFFF;
+      --hero-subtext: #CFD5E3;
+
+      --dock-bg: rgba(22, 26, 36, 0.82);
+      --pill-active-bg: rgba(255, 255, 255, 0.15);
+      --cta-bg: #F2F4F8;
+      --cta-text: #12141A;
+
+      --orange-accent: #FF824A;     /* High contrast on dark surfaces */
+      --orange-dot: #FF7A3D;
+      --orange-soft-bg: rgba(255, 130, 74, 0.16);
+      --hard-bg: #2A3040;
+      --hard-text: #F2F4F8;
+
+      --orb-1: rgba(68, 82, 148, 0.38);
+      --orb-2: rgba(42, 78, 114, 0.34);
+      --orb-3: rgba(94, 62, 126, 0.30);
+    }
+
+    /* ==========================================================================
+       REDUCE TRANSPARENCY OVERRIDES (Opaque, slightly tinted solid surfaces)
+       ========================================================================== */
+    .reduce-transparency {
+      --glass-bg: #FFFFFF;
+      --glass-bg-strong: #F7F8FB;
+      --glass-border: #D4D9E4;
+      --glass-border-subtle: #CBD1DE;
+      --glass-highlight: none;
+      --glass-shadow: 0 2px 8px rgba(17, 19, 24, 0.06);
+      --hero-bg: #14161D;
+      --hero-border: #2B303E;
+      --dock-bg: #FFFFFF;
+    }
+
+    [data-theme="dark"].reduce-transparency {
+      --glass-bg: #171A23;
+      --glass-bg-strong: #1E222E;
+      --glass-border: #2E3446;
+      --glass-border-subtle: #32394C;
+      --glass-highlight: none;
+      --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      --hero-bg: #202535;
+      --hero-border: #3B435A;
+      --dock-bg: #171A23;
+    }
+
+    .reduce-transparency .glass,
+    .reduce-transparency .glass-strong,
+    .reduce-transparency .glass-hero,
+    .reduce-transparency .glass-dock {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    .reduce-transparency .ambient-mesh {
+      opacity: 0.25;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--stage-bg);
+      color: var(--text-primary);
+      transition: background 0.4s var(--spring), color 0.3s var(--spring);
+      overflow-x: hidden;
+    }
+
+    .font-serif-editorial { font-family: var(--font-serif); }
+    .font-sans-ui { font-family: var(--font-sans); }
+    .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Minimum 44px tap target utility */
+    .tap-44 {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    /* ==========================================================================
+       PRESENTATION FRAME (393x852 iPhone viewport on desktop, full on mobile)
+       ========================================================================== */
+    .phone-frame {
+      width: 100%;
+      height: 100dvh;
+      max-width: 100%;
+      background: var(--canvas-bg);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.4s var(--spring);
+    }
+
+    @media (min-width: 640px) {
+      .phone-frame {
+        width: 393px;
+        height: min(852px, 90vh);
+        border-radius: 52px;
+        border: 8px solid rgba(20, 22, 28, 0.94);
+        box-shadow:
+          0 34px 80px -20px rgba(0, 0, 0, 0.28),
+          0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+      }
+      [data-theme="dark"] .phone-frame {
+        border-color: rgba(44, 49, 62, 0.96);
+        box-shadow:
+          0 40px 90px -20px rgba(0, 0, 0, 0.8),
+          0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+      }
+    }
+
+    /* ==========================================================================
+       AMBIENT PASTEL MESH GRADIENT
+       ========================================================================== */
+    .ambient-mesh {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(66px);
+      will-change: transform;
+      animation: orbFloat 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 290px; height: 290px; top: -65px; right: -55px; background: var(--orb-1); }
+    .orb-2 { width: 270px; height: 270px; top: 38%; left: -85px; background: var(--orb-2); animation-delay: -6s; animation-duration: 22s; }
+    .orb-3 { width: 250px; height: 250px; bottom: -45px; right: -45px; background: var(--orb-3); animation-delay: -10s; animation-duration: 20s; }
+
+    @keyframes orbFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(20px, 16px) scale(1.07); }
+      100% { transform: translate(-14px, 24px) scale(0.96); }
+    }
+
+    /* ==========================================================================
+       LIQUID GLASS SURFACES
+       ========================================================================== */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), var(--glass-highlight);
+    }
+
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(30px) saturate(190%);
+      -webkit-backdrop-filter: blur(30px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), var(--glass-highlight);
+    }
+
+    .glass-hero {
+      background: var(--hero-bg);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--hero-border);
+      box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.28), var(--hero-highlight);
+      color: var(--hero-text);
+    }
+
+    .glass-dock {
+      background: var(--dock-bg);
+      backdrop-filter: blur(32px) saturate(200%);
+      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.16), var(--glass-highlight);
+    }
+
+    /* Soft gradient fade scrim behind floating tab bar & sticky bottom CTA */
+    .bottom-fade-scrim {
+      pointer-events: none;
+      background: linear-gradient(
+        to top,
+        rgba(var(--canvas-rgb), 0.96) 0%,
+        rgba(var(--canvas-rgb), 0.78) 55%,
+        rgba(var(--canvas-rgb), 0) 100%
+      );
+    }
+
+    .squircle-lg { border-radius: 28px; }
+    .squircle-md { border-radius: 22px; }
+    .squircle-sm { border-radius: 16px; }
+
+    .tactile {
+      transition: transform 0.24s var(--spring), background 0.22s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .tactile:active { transform: scale(0.97); }
+
+    .scroll-canvas {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      position: relative;
+      z-index: 10;
+      padding-bottom: 116px; /* Guaranteed clearance above floating dock / sticky CTA */
+    }
+    .scroll-canvas::-webkit-scrollbar { display: none; }
+
+    .screen-enter {
+      animation: screenIn 0.36s var(--spring) both;
+    }
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ==========================================================================
+       3D FLASHCARD FLIP & STACK PHYSICS
+       ========================================================================== */
+    .card-scene { perspective: 1400px; }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.56s var(--spring);
+    }
+    .card-inner.is-flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 22px;
+      text-align: center;
+    }
+    .card-face-back { transform: rotateY(180deg); }
+
+    .stack-card-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 30px;
+      transition: transform 0.4s var(--spring), opacity 0.4s var(--spring);
+      pointer-events: none;
+    }
+    .stack-card-1 { transform: translateY(12px) scale(0.95); opacity: 0.72; z-index: 1; }
+    .stack-card-2 { transform: translateY(22px) scale(0.90); opacity: 0.42; z-index: 0; }
+
+    /* Compact preview carousel collapse on scroll */
+    .preview-carousel-wrap {
+      transition: height 0.28s var(--spring), margin 0.28s var(--spring);
+    }
+
+    /* Reduce Motion override */
+    .reduced-motion *,
+    .reduced-motion *::before,
+    .reduced-motion *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center sm:py-5 sm:px-4">
+
+  <!-- Desktop External Preview Control Strip (Hidden on mobile) -->
+  <div class="hidden sm:flex flex-wrap items-center justify-center gap-2 mb-3.5 z-20 max-w-[760px]">
+    <span class="font-serif-editorial text-xl tracking-tight mr-1">Kip</span>
+
+    <div class="glass rounded-full p-1 flex items-center gap-1 text-[12px] font-medium">
+      <button onclick="setTheme('light')" id="ext-light-btn" class="px-3 py-1.5 rounded-full transition-all">Light Glass</button>
+      <button onclick="setTheme('dark')" id="ext-dark-btn" class="px-3 py-1.5 rounded-full transition-all">Dark Glass</button>
+    </div>
+
+    <button onclick="toggleReduceTransparency()" id="ext-trans-btn"
+            class="glass rounded-full px-3.5 py-2 text-[12px] font-medium tactile">
+      Reduce Transparency: Off
+    </button>
+
+    <button onclick="toggleAllCaughtUpPreview()" id="ext-caughtup-btn"
+            class="glass rounded-full px-3.5 py-2 text-[12px] font-medium tactile">
+      Home: Due
+    </button>
+
+    <div class="glass rounded-full p-1 flex items-center gap-0.5 text-[12px] font-medium">
+      <button onclick="navigate('home')" class="px-2.5 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">Home</button>
+      <button onclick="navigate('decks')" class="px-2.5 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">Decks</button>
+      <button onclick="navigate('detail', 'human-anatomy')" class="px-2.5 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">Detail</button>
+      <button onclick="navigate('study', 'human-anatomy', 'spaced')" class="px-2.5 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">Review</button>
+      <button onclick="navigate('settings')" class="px-2.5 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">Settings</button>
+    </div>
+  </div>
+
+  <!-- iPhone 393x852 Presentation Frame -->
+  <div id="phone-frame" class="phone-frame">
+
+    <!-- Ambient Pastel Mesh Gradient -->
+    <div class="ambient-mesh">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
+    <!-- iOS Status Bar -->
+    <div class="relative z-30 flex items-center justify-between px-7 pt-3 pb-1.5 text-[13px] font-semibold select-none">
+      <span class="font-mono-num tracking-tight">12:09</span>
+      <div class="hidden sm:block w-[92px] h-[24px] bg-black/90 rounded-full border border-white/10"></div>
+      <div class="flex items-center gap-1.5">
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="1"/><rect x="4" y="5" width="2.5" height="6" rx="1"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="1"/><rect x="12" y="0" width="2.5" height="11" rx="1"/></svg>
+        <svg width="14" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+        <div class="w-[22px] h-[11px] rounded-[3.5px] border border-current p-[1.5px] flex items-center">
+          <div class="h-full w-[70%] bg-current rounded-[1.5px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Dynamic Screen Container -->
+    <main id="app-root" class="scroll-canvas px-5 pt-2"></main>
+
+    <!-- Soft Gradient Fade Scrim Behind Floating Tab Bar -->
+    <div id="dock-fade" class="bottom-fade-scrim absolute bottom-0 left-0 right-0 h-[108px] z-20 transition-opacity duration-300"></div>
+
+    <!-- Floating Frosted Glass Bottom Navigation Dock (ONLY 4 Tabs: Home, Decks, +, Stats) -->
+    <nav id="bottom-dock" class="absolute bottom-4 left-5 right-5 z-30 transition-all duration-300">
+      <div class="glass-dock rounded-[30px] px-2 py-1.5 flex items-center justify-between relative">
+        <!-- Sliding Active Pill -->
+        <div id="dock-pill" class="absolute top-1.5 bottom-1.5 rounded-[22px] transition-all duration-300 pointer-events-none"
+             style="background: var(--pill-active-bg); transition-timing-function: var(--spring);"></div>
+
+        <button onclick="navigate('home')" data-tab="home"
+                class="dock-btn tap-44 relative z-10 flex-1 flex flex-col items-center justify-center py-1 gap-0.5 tactile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+          <span class="text-[12px] font-medium leading-none">Home</span>
+        </button>
+
+        <button onclick="navigate('decks')" data-tab="decks"
+                class="dock-btn tap-44 relative z-10 flex-1 flex flex-col items-center justify-center py-1 gap-0.5 tactile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span class="text-[12px] font-medium leading-none">Decks</span>
+        </button>
+
+        <button onclick="navigate('create')" aria-label="Create Deck"
+                class="tap-44 relative z-10 w-12 h-12 mx-1 rounded-full flex items-center justify-center tactile shadow-lg"
+                style="background: var(--cta-bg); color: var(--cta-text);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+
+        <button onclick="navigate('stats')" data-tab="stats"
+                class="dock-btn tap-44 relative z-10 flex-1 flex flex-col items-center justify-center py-1 gap-0.5 tactile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span class="text-[12px] font-medium leading-none">Stats</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Sticky Bottom Container (Used by Deck Detail Study Button) -->
+    <div id="sticky-footer" class="hidden absolute bottom-0 left-0 right-0 z-30"></div>
+
+    <!-- Frosted Toast Notification -->
+    <div id="toast" class="pointer-events-none fixed sm:absolute top-14 left-1/2 -translate-x-1/2 z-50 opacity-0 -translate-y-3 transition-all duration-300">
+      <div class="glass-strong rounded-full px-4 py-2 text-[12px] font-medium shadow-lg whitespace-nowrap" id="toast-msg"></div>
+    </div>
+
+    <!-- Bottom Sheet / Modal Layer -->
+    <div id="modal-layer" class="hidden absolute inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/35 backdrop-blur-sm"></div>
+
+    <!-- Hidden File Input for Import Library -->
+    <input type="file" id="import-library-input" accept=".json" class="hidden" onchange="handleImportLibrary(event)" />
+  </div>
+
+  <script>
+    /* ==========================================================================
+       INITIAL DATA: REALISTIC DECKS (status: 'new' | 'learning' | 'review')
+       ========================================================================== */
+    const INITIAL_DECKS = [
+      {
+        id: 'hellooo',
+        name: 'Hellooo',
+        createdAt: 'Dec 8, 2026',
+        lastStudied: 'Studied yesterday',
+        cards: [
+          { id: 'he-1', term: 'Spaced Repetition (FSRS)', def: 'Free Spaced Repetition Scheduler — an adaptive memory algorithm that schedules reviews right before you forget.', status: 'learning', suspended: false }
+        ]
+      },
+      {
+        id: 'human-anatomy',
+        name: 'Human Anatomy',
+        createdAt: 'Dec 8, 2026',
+        lastStudied: 'Studied today',
+        cards: [
+          { id: 'ha-1', term: 'Diaphragm', def: 'Dome-shaped skeletal muscle separating the thoracic and abdominal cavities; primary muscle of respiration.', status: 'review', suspended: false },
+          { id: 'ha-2', term: 'Sinoatrial Node', def: 'The heart’s natural pacemaker located in the upper wall of the right atrium.', status: 'review', suspended: false },
+          { id: 'ha-3', term: 'Hippocampus', def: 'Seahorse-shaped structure in the temporal lobe essential for consolidating short-term memory into long-term memory.', status: 'review', suspended: false },
+          { id: 'ha-4', term: 'Nephron', def: 'Microscopic structural and functional unit of the kidney responsible for blood filtration and urine formation.', status: 'learning', suspended: false },
+          { id: 'ha-5', term: 'Alveoli', def: 'Tiny, thin-walled air sacs in the lungs where oxygen and carbon dioxide exchange occurs.', status: 'learning', suspended: false },
+          { id: 'ha-6', term: 'Femur', def: 'The longest, heaviest, and strongest bone in the human body, extending from hip to knee.', status: 'learning', suspended: false },
+          { id: 'ha-7', term: 'Cerebellum', def: 'Hindbrain region that coordinates voluntary movement, posture, balance, and motor learning.', status: 'new', suspended: false },
+          { id: 'ha-8', term: 'Aorta', def: 'The largest artery in the body, carrying oxygenated blood from the left ventricle to systemic circulation.', status: 'new', suspended: false },
+          { id: 'ha-9', term: 'Vagus Nerve', def: 'Cranial nerve X; main parasympathetic conduit regulating heart rate, digestion, and respiratory rate.', status: 'new', suspended: false },
+          { id: 'ha-10', term: 'Pericardium', def: 'Double-walled fibroserous sac enclosing the heart and the roots of the great vessels.', status: 'new', suspended: false },
+          { id: 'ha-11', term: 'Islets of Langerhans', def: 'Clusters of endocrine cells in the pancreas that secrete insulin and glucagon.', status: 'new', suspended: false },
+          { id: 'ha-12', term: 'Sternocleidomastoid', def: 'Paired superficial neck muscle that flexes and rotates the head.', status: 'new', suspended: false },
+          { id: 'ha-13', term: 'Erythrocyte', def: 'Biconcave red blood cell containing hemoglobin to transport oxygen throughout the body.', status: 'new', suspended: false }
+        ]
+      },
+      {
+        id: 'chemistry',
+        name: 'Chemistry',
+        createdAt: 'Dec 8, 2026',
+        lastStudied: 'Not studied yet',
+        cards: [
+          { id: 'ch-1', term: 'Avogadro’s Number', def: '6.022 × 10²³ particles per mole of a substance.', status: 'new', suspended: false },
+          { id: 'ch-2', term: 'Electronegativity', def: 'Measure of an atom’s tendency to attract shared electrons in a chemical bond.', status: 'new', suspended: false },
+          { id: 'ch-3', term: 'Covalent Bond', def: 'Chemical bond formed by the sharing of one or more pairs of electrons between atoms.', status: 'new', suspended: false },
+          { id: 'ch-4', term: 'Enthalpy (ΔH)', def: 'Total heat content of a system at constant pressure; negative for exothermic reactions.', status: 'new', suspended: false },
+          { id: 'ch-5', term: 'Le Chatelier’s Principle', def: 'A system at equilibrium shifts to counteract any imposed change in concentration, temperature, or pressure.', status: 'new', suspended: false },
+          { id: 'ch-6', term: 'Isotope', def: 'Variants of the same element with the same number of protons but different numbers of neutrons.', status: 'new', suspended: false },
+          { id: 'ch-7', term: 'Catalyst', def: 'Substance that increases reaction rate by lowering activation energy without being consumed.', status: 'new', suspended: false },
+          { id: 'ch-8', term: 'Molarity (M)', def: 'Concentration expressed as moles of solute per liter of solution.', status: 'new', suspended: false },
+          { id: 'ch-9', term: 'Hydrogen Bond', def: 'Strong dipole-dipole attraction between hydrogen bound to N, O, or F and a lone pair on another electronegative atom.', status: 'new', suspended: false },
+          { id: 'ch-10', term: 'Oxidation', def: 'Loss of electrons or an increase in oxidation state during a redox reaction.', status: 'new', suspended: false },
+          { id: 'ch-11', term: 'pH Scale', def: 'Negative base-10 logarithm of hydrogen ion concentration; measures acidity or basicity.', status: 'new', suspended: false },
+          { id: 'ch-12', term: 'Ideal Gas Law', def: 'PV = nRT, relating pressure, volume, moles, and temperature of an ideal gas.', status: 'new', suspended: false },
+          { id: 'ch-13', term: 'Stoichiometry', def: 'Quantitative calculation of reactants and products in balanced chemical reactions.', status: 'new', suspended: false }
+        ]
+      },
+      {
+        id: 'ancient-rome',
+        name: 'Ancient Rome',
+        createdAt: 'Dec 7, 2026',
+        lastStudied: 'Not studied yet',
+        cards: [
+          { id: 'ar-1', term: 'Pax Romana', def: '200-year period of relative peace and stability across the Roman Empire beginning under Augustus.', status: 'new', suspended: false },
+          { id: 'ar-2', term: 'Twelve Tables', def: 'Rome’s earliest codified legislation (450 BCE), displayed publicly in the Roman Forum.', status: 'new', suspended: false },
+          { id: 'ar-3', term: 'Crossing the Rubicon', def: 'Julius Caesar’s 49 BCE river crossing with his legion, triggering civil war.', status: 'new', suspended: false },
+          { id: 'ar-4', term: 'Aqueduct', def: 'Engineered gravity-fed channels supplying fresh water to Roman cities, baths, and fountains.', status: 'new', suspended: false },
+          { id: 'ar-5', term: 'SPQR', def: 'Senatus Populusque Romanus — "The Senate and People of Rome", emblem of the Roman state.', status: 'new', suspended: false }
+        ]
+      },
+      {
+        id: 'algebra',
+        name: 'Algebra',
+        createdAt: 'Dec 7, 2026',
+        lastStudied: 'Not studied yet',
+        cards: [
+          { id: 'al-1', term: 'Quadratic Formula', def: 'x = (-b ± √(b² - 4ac)) / 2a, giving the roots of ax² + bx + c = 0.', status: 'new', suspended: false },
+          { id: 'al-2', term: 'Discriminant', def: 'b² - 4ac; determines whether a quadratic has two real, one repeated, or two complex roots.', status: 'new', suspended: false },
+          { id: 'al-3', term: 'Logarithm', def: 'Inverse of exponentiation: log_b(x) = y means b^y = x.', status: 'new', suspended: false },
+          { id: 'al-4', term: 'Asymptote', def: 'A line that a curve approaches arbitrarily closely as it heads toward infinity.', status: 'new', suspended: false }
+        ]
+      },
+      {
+        id: 'earth-science',
+        name: 'Earth Science',
+        createdAt: 'Dec 6, 2026',
+        lastStudied: 'Not studied yet',
+        cards: [
+          { id: 'es-1', term: 'Plate Tectonics', def: 'Theory explaining how Earth’s lithosphere is divided into moving plates driving earthquakes and volcanism.', status: 'new', suspended: false },
+          { id: 'es-2', term: 'Coriolis Effect', def: 'Apparent deflection of moving air and ocean currents caused by Earth’s rotation.', status: 'new', suspended: false },
+          { id: 'es-3', term: 'Albedo', def: 'Fraction of incoming solar radiation reflected by a planetary surface.', status: 'new', suspended: false }
+        ]
+      },
+      {
+        id: 'test',
+        name: 'Test',
+        createdAt: 'Dec 5, 2026',
+        lastStudied: 'Studied yesterday',
+        cards: [
+          { id: 'te-1', term: 'Cognitive Load', def: 'Total amount of working memory effort being used during learning.', status: 'review', suspended: false },
+          { id: 'te-2', term: 'Active Recall', def: 'Actively stimulating memory retrieval during study rather than passive re-reading.', status: 'review', suspended: false },
+          { id: 'te-3', term: 'Interleaving', def: 'Mixing multiple related topics or problem types within a single study session.', status: 'learning', suspended: false },
+          { id: 'te-4', term: 'Dual Coding', def: 'Combining verbal information with visual representations to strengthen memory traces.', status: 'new', suspended: false }
+        ]
+      }
+    ];
+
+    const INITIAL_EXAMS = [
+      { id: 'ex-1', name: 'Human Anatomy Midterm', month: 'DEC', day: 12, daysLeft: 2, cardsPerDay: 18 },
+      { id: 'ex-2', name: 'Chemistry Quiz 4', month: 'DEC', day: 19, daysLeft: 9, cardsPerDay: 8 }
+    ];
+
+    const MODE_META = {
+      spaced: { label: 'Spaced review', desc: 'Scheduled FSRS intervals' },
+      runthrough: { label: 'Run through', desc: 'Each card once, no grading pressure' },
+      keepgoing: { label: 'Keep going', desc: 'Hard cards come back more often' }
+    };
+
+    /* ==========================================================================
+       APP STATE
+       ========================================================================== */
+    const state = {
+      theme: 'light',
+      reducedMotion: false,
+      reduceTransparency: false,
+      screen: 'home',
+      prevScreen: 'home',
+      selectedDay: 10, // Thu Dec 10
+      activityDays: [6, 7, 8, 9, 10],
+      allCaughtUp: false,
+
+      decks: JSON.parse(JSON.stringify(INITIAL_DECKS)),
+      exams: JSON.parse(JSON.stringify(INITIAL_EXAMS)),
+      activeDeckId: 'human-anatomy',
+
+      // Decks tab
+      searchQuery: '',
+      sortBy: 'recent', // 'recent' | 'name' | 'cards'
+
+      // Deck Detail
+      detailPreviewIdx: 0,
+      detailPreviewFlipped: false,
+
+      // Create Deck
+      createText: '',
+      createSeparator: 'Auto',
+      createCustomSep: '::',
+      createName: '',
+
+      // Study / Review
+      studyMode: 'spaced', // 'spaced' | 'runthrough' | 'keepgoing'
+      cramMode: false,
+      studyQueue: [],
+      studyIdx: 0,
+      studyFlipped: false,
+      sessionComplete: false,
+      sessionStartTime: 0,
+      sessionReviewed: 0,
+      sessionCorrect: 0,
+      sessionElapsedSec: 0,
+
+      // Stats
+      streakDays: 5,
+      weeklyReviews: [18, 26, 22, 34, 19, 0, 0],
+
+      // Settings
+      dailyNewLimit: 20,
+      dailyReviewLimit: 150,
+      retentionPreset: 90, // 85 | 90 | 95
+      lastBackupDate: 'Dec 8, 2026',
+      backupReminder: true
+    };
+
+    /* ==========================================================================
+       THEME, TRANSPARENCY & MOTION HELPERS
+       ========================================================================== */
+    function setTheme(mode) {
+      state.theme = mode;
+      document.documentElement.setAttribute('data-theme', mode);
+      const lBtn = document.getElementById('ext-light-btn');
+      const dBtn = document.getElementById('ext-dark-btn');
+      if (lBtn && dBtn) {
+        if (mode === 'light') {
+          lBtn.style.background = '#13151B'; lBtn.style.color = '#fff';
+          dBtn.style.background = 'transparent'; dBtn.style.color = 'inherit';
+        } else {
+          dBtn.style.background = '#F2F4F8'; dBtn.style.color = '#12141A';
+          lBtn.style.background = 'transparent'; lBtn.style.color = 'inherit';
+        }
+      }
+      if (state.screen === 'settings') render();
+    }
+
+    function toggleReduceTransparency() {
+      state.reduceTransparency = !state.reduceTransparency;
+      document.documentElement.classList.toggle('reduce-transparency', state.reduceTransparency);
+      const extBtn = document.getElementById('ext-trans-btn');
+      if (extBtn) extBtn.textContent = `Reduce Transparency: ${state.reduceTransparency ? 'On' : 'Off'}`;
+      if (state.screen === 'settings') render();
+    }
+
+    function toggleReducedMotion() {
+      state.reducedMotion = !state.reducedMotion;
+      document.body.classList.toggle('reduced-motion', state.reducedMotion);
+      if (state.screen === 'settings') render();
+    }
+
+    function toggleAllCaughtUpPreview() {
+      state.allCaughtUp = !state.allCaughtUp;
+      const extBtn = document.getElementById('ext-caughtup-btn');
+      if (extBtn) extBtn.textContent = `Home: ${state.allCaughtUp ? 'All Caught Up' : 'Due'}`;
+      if (state.screen !== 'home') navigate('home');
+      else render();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function getDeck(id) {
+      return state.decks.find(d => d.id === id) || state.decks[0];
+    }
+
+    function getDeckBreakdown(deck) {
+      const active = deck.cards.filter(c => !c.suspended);
+      const newCount = active.filter(c => c.status === 'new').length;
+      const learningCount = active.filter(c => c.status === 'learning').length;
+      const reviewCount = active.filter(c => c.status === 'review').length;
+      const total = active.length;
+      const progressPct = total ? Math.round(((reviewCount + learningCount * 0.5) / total) * 100) : 0;
+      return { total, newCount, learningCount, reviewCount, progressPct };
+    }
+
+    /* ==========================================================================
+       NAVIGATION & DOCK MANAGEMENT
+       ========================================================================== */
+    function navigate(screen, deckId = null, mode = null) {
+      if (state.screen !== screen) state.prevScreen = state.screen;
+      if (deckId) state.activeDeckId = deckId;
+      state.screen = screen;
+
+      if (screen === 'detail') {
+        state.detailPreviewIdx = 0;
+        state.detailPreviewFlipped = false;
+      }
+
+      if (screen === 'study') {
+        if (mode) state.studyMode = mode;
+        startStudySession(state.activeDeckId, state.studyMode);
+      }
+
+      const dock = document.getElementById('bottom-dock');
+      const dockFade = document.getElementById('dock-fade');
+      const hideDock = ['create', 'detail', 'study', 'settings'].includes(screen);
+      dock.style.opacity = hideDock ? '0' : '1';
+      dock.style.pointerEvents = hideDock ? 'none' : 'auto';
+      dock.style.transform = hideDock ? 'translateY(24px)' : 'translateY(0)';
+      dockFade.style.opacity = hideDock ? '0' : '1';
+
+      render();
+      updateDockPill();
+      document.getElementById('app-root').scrollTop = 0;
+    }
+
+    function updateDockPill() {
+      const pill = document.getElementById('dock-pill');
+      const btns = document.querySelectorAll('.dock-btn');
+      let activeBtn = null;
+      btns.forEach(btn => {
+        const isAct = btn.dataset.tab === state.screen;
+        btn.style.color = isAct ? 'var(--text-primary)' : 'var(--text-secondary)';
+        if (isAct) activeBtn = btn;
+      });
+      if (activeBtn) {
+        pill.style.opacity = '1';
+        pill.style.left = activeBtn.offsetLeft + 'px';
+        pill.style.width = activeBtn.offsetWidth + 'px';
+      } else {
+        pill.style.opacity = '0';
+      }
+    }
+
+    /* ==========================================================================
+       SCREEN 1: HOME
+       ========================================================================== */
+    function renderHome() {
+      const heroDeck = getDeck('hellooo');
+      const heroStats = getDeckBreakdown(heroDeck);
+      const isCaughtUp = state.allCaughtUp || (heroStats.newCount === 0 && heroStats.learningCount === 0);
+
+      const days = [
+        { d: 'Sun', n: 6 }, { d: 'Mon', n: 7 }, { d: 'Tue', n: 8 },
+        { d: 'Wed', n: 9 }, { d: 'Thu', n: 10 }, { d: 'Fri', n: 11 }, { d: 'Sat', n: 12 }
+      ];
+      const examDaysInWeek = state.exams.filter(e => e.month === 'DEC' && e.day >= 6 && e.day <= 12).map(e => e.day);
+      const previewDecks = [getDeck('human-anatomy'), getDeck('chemistry')];
+
+      return `
+        <div class="screen-enter space-y-6">
+          <!-- Header -->
+          <div class="flex items-center justify-between">
+            <span class="font-serif-editorial text-[30px] leading-none tracking-tight">Kip</span>
+            <button onclick="navigate('settings')" aria-label="Settings"
+                    class="glass tap-44 w-11 h-11 rounded-full flex items-center justify-center tactile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+
+          <!-- Editorial Greeting -->
+          <div>
+            <h1 class="font-serif-editorial text-[44px] leading-[1.02] tracking-tight">
+              Good <span class="italic font-normal">morning</span>
+            </h1>
+          </div>
+
+          <!-- Hero Smoked-Glass Black Deck Card -->
+          ${!isCaughtUp ? `
+            <div onclick="navigate('study', '${heroDeck.id}', 'spaced')" role="button" tabindex="0"
+                 class="glass-hero squircle-lg p-5 tactile relative overflow-hidden">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-[12px] font-medium tracking-wide uppercase" style="color: var(--hero-subtext);">Continue where you left off</span>
+                <span class="w-8 h-8 rounded-full flex items-center justify-center bg-white/15 text-white">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+                </span>
+              </div>
+              <div class="font-serif-editorial text-[34px] leading-tight mb-1">${heroDeck.name}</div>
+              <div class="font-mono-num text-[12px] mb-4" style="color: var(--hero-subtext);">
+                ${heroStats.total} card · ${heroStats.newCount + heroStats.learningCount} due
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden mb-2">
+                <div class="h-full rounded-full bg-white transition-all duration-500" style="width: ${heroStats.reviewCount > 0 ? 100 : 0}%;"></div>
+              </div>
+              <div class="flex justify-between items-center text-[12px] font-mono-num" style="color: var(--hero-subtext);">
+                <span>${heroStats.reviewCount} of ${heroStats.total} done</span>
+                <span>${heroStats.reviewCount > 0 ? '100%' : '0%'}</span>
+              </div>
+            </div>
+          ` : `
+            <div class="glass-hero squircle-lg p-5 space-y-4">
+              <div>
+                <div class="text-[12px] font-medium uppercase tracking-wide mb-1.5" style="color: var(--hero-subtext);">Today’s schedule</div>
+                <div class="font-serif-editorial text-[34px] leading-tight">All caught up</div>
+                <div class="font-mono-num text-[12px] mt-1.5" style="color: var(--hero-subtext);">
+                  Next due in 6h · Tomorrow, 8:00 AM
+                </div>
+              </div>
+              <button onclick="openModePickerSheet('${heroDeck.id}')"
+                      class="w-full min-h-[46px] rounded-full bg-white text-[#12141A] font-medium text-[14px] flex items-center justify-center gap-2 tactile">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+                Study anyway
+              </button>
+            </div>
+          `}
+
+          <!-- 1-Week Strip -->
+          <section class="space-y-2.5">
+            <div class="flex items-baseline justify-between px-0.5">
+              <h2 class="font-serif-editorial text-[24px] leading-none">This week</h2>
+              <span class="font-mono-num text-[12px]" style="color: var(--text-secondary);">Dec 2026</span>
+            </div>
+            <div class="glass squircle-md p-1.5 grid grid-cols-7 gap-1">
+              ${days.map(item => {
+                const active = state.selectedDay === item.n;
+                const hasActivity = state.activityDays.includes(item.n);
+                const hasExam = examDaysInWeek.includes(item.n);
+                return `
+                  <button onclick="selectDay(${item.n})"
+                          class="min-h-[60px] flex flex-col items-center justify-center rounded-[16px] transition-all tactile"
+                          style="${active ? `background: var(--cta-bg); color: var(--cta-text);` : `color: var(--text-primary);`}">
+                    <span class="text-[12px] font-medium leading-none mb-1" style="color: ${active ? 'inherit' : 'var(--text-secondary)'};">${item.d}</span>
+                    <span class="font-mono-num text-[14px] font-semibold leading-none">${item.n}</span>
+                    <div class="flex items-center justify-center gap-1 h-2 mt-1.5">
+                      ${hasActivity ? `<span class="w-1.5 h-1.5 rounded-full" style="background: ${active ? 'var(--cta-text)' : 'var(--text-secondary)'};"></span>` : ''}
+                      ${hasExam ? `<span class="w-1.5 h-1.5 rounded-full" style="background: var(--orange-dot);"></span>` : ''}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- Exams Section -->
+          <section class="space-y-2.5">
+            <div class="flex items-center justify-between px-0.5">
+              <h2 class="font-serif-editorial text-[24px] leading-none">Exams</h2>
+              <button onclick="openAddExamModal()" class="min-h-[44px] px-2 text-[13px] font-semibold tactile" style="color: var(--text-primary);">
+                Add exam
+              </button>
+            </div>
+            <div class="space-y-2.5">
+              ${state.exams.map(ex => {
+                const urgent = ex.daysLeft <= 3;
+                return `
+                  <div class="glass squircle-md px-4 py-3.5 flex items-center gap-3.5">
+                    <!-- Date Block -->
+                    <div class="w-12 h-12 rounded-[14px] flex flex-col items-center justify-center shrink-0"
+                         style="background: var(--pill-active-bg);">
+                      <span class="font-mono-num text-[12px] font-semibold leading-none" style="color: var(--text-secondary);">${ex.month}</span>
+                      <span class="font-mono-num text-[16px] font-bold leading-tight">${ex.day}</span>
+                    </div>
+                    <!-- Info -->
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="font-semibold text-[15px] truncate">${ex.name}</div>
+                        ${urgent ? `
+                          <span class="shrink-0 font-mono-num text-[12px] font-semibold px-2.5 py-0.5 rounded-full text-white"
+                                style="background: #C94612;">
+                            In ${ex.daysLeft}d
+                          </span>
+                        ` : ''}
+                      </div>
+                      <div class="font-mono-num text-[12px] mt-1" style="color: var(--text-secondary);">
+                        ${ex.daysLeft} days left · ${ex.cardsPerDay} cards/day
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- Your Decks Preview -->
+          <section class="space-y-2.5">
+            <div class="flex items-center justify-between px-0.5">
+              <h2 class="font-serif-editorial text-[24px] leading-none">Your decks</h2>
+              <button onclick="navigate('decks')" class="min-h-[44px] px-2 text-[13px] font-semibold flex items-center gap-0.5 tactile" style="color: var(--text-secondary);">
+                See all
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+            <div class="space-y-2.5">
+              ${previewDecks.map(d => renderDeckRow(d)).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function selectDay(dayNum) {
+      state.selectedDay = dayNum;
+      render();
+    }
+
+    function renderDeckRow(deck) {
+      const s = getDeckBreakdown(deck);
+      return `
+        <div onclick="navigate('detail', '${deck.id}')" role="button" tabindex="0"
+             class="glass squircle-md px-4 py-3.5 min-h-[72px] flex items-center justify-between tactile">
+          <div>
+            <div class="font-serif-editorial text-[24px] leading-tight mb-0.5">${deck.name}</div>
+            <div class="flex items-center gap-2 text-[12px]" style="color: var(--text-secondary);">
+              <span class="font-mono-num">${s.total} ${s.total === 1 ? 'card' : 'cards'}</span>
+              <span>·</span>
+              <span>${s.progressPct > 0 ? `${s.progressPct}% progress` : deck.lastStudied}</span>
+            </div>
+          </div>
+          <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background: var(--pill-active-bg);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       SCREEN 2: DECKS
+       ========================================================================== */
+    function renderDecks() {
+      let list = [...state.decks];
+      if (state.searchQuery.trim()) {
+        const q = state.searchQuery.toLowerCase();
+        list = list.filter(d => d.name.toLowerCase().includes(q));
+      }
+      if (state.sortBy === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+      if (state.sortBy === 'cards') list.sort((a, b) => b.cards.length - a.cards.length);
+
+      const sortLabels = { recent: 'Recent', name: 'Name', cards: 'Cards' };
+
+      return `
+        <div class="screen-enter space-y-4">
+          <div class="flex items-center justify-between">
+            <h1 class="font-serif-editorial text-[36px] leading-none">Your decks</h1>
+            <button onclick="navigate('create')" aria-label="Create deck"
+                    class="tap-44 w-11 h-11 rounded-full flex items-center justify-center tactile shadow-md"
+                    style="background: var(--cta-bg); color: var(--cta-text);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+
+          <!-- Search Input -->
+          <div class="glass rounded-full px-4 min-h-[46px] flex items-center gap-2.5">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-secondary);" class="shrink-0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" value="${state.searchQuery}" oninput="onSearchDecks(this.value)"
+                   placeholder="Search decks..."
+                   class="w-full bg-transparent outline-none text-[14px]" />
+            ${state.searchQuery ? `<button onclick="onSearchDecks('')" class="tap-44 flex items-center justify-center text-[13px] font-semibold">✕</button>` : ''}
+          </div>
+
+          <!-- Sort Row -->
+          <div class="flex items-center justify-between">
+            <button onclick="cycleSort()" class="glass rounded-full px-4 min-h-[44px] text-[13px] font-medium flex items-center gap-1.5 tactile" style="color: var(--text-secondary);">
+              <span>Sort by: <strong style="color: var(--text-primary);">${sortLabels[state.sortBy]}</strong></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <span class="font-mono-num text-[12px]" style="color: var(--text-secondary);">${list.length} decks</span>
+          </div>
+
+          <!-- Deck List -->
+          <div class="space-y-3">
+            ${list.length
+              ? list.map(d => renderDeckRow(d)).join('')
+              : `<div class="glass squircle-md p-8 text-center text-[14px]" style="color: var(--text-secondary);">No decks match "${state.searchQuery}"</div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function onSearchDecks(val) {
+      state.searchQuery = val;
+      render();
+      const input = document.querySelector('input[placeholder="Search decks..."]');
+      if (input) { input.focus(); input.setSelectionRange(val.length, val.length); }
+    }
+
+    function cycleSort() {
+      const order = ['recent', 'name', 'cards'];
+      state.sortBy = order[(order.indexOf(state.sortBy) + 1) % order.length];
+      render();
+    }
+
+    /* ==========================================================================
+       SCREEN 3: CREATE A DECK
+       ========================================================================== */
+    function parseCreateText(raw, sepMode, customSep) {
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const cards = [];
+      for (const line of lines) {
+        let parts = null;
+        if (sepMode === 'Tab') parts = line.split('\t');
+        else if (sepMode === 'Comma') parts = line.split(',');
+        else if (sepMode === 'Dash') parts = line.split(/\s+-\s+|\s*-\s*/);
+        else if (sepMode === 'Colon') parts = line.split(':');
+        else if (sepMode === 'Custom' && customSep) parts = line.split(customSep);
+        else {
+          if (line.includes('\t')) parts = line.split('\t');
+          else if (line.includes(' - ')) parts = line.split(' - ');
+          else if (line.includes(':')) parts = line.split(':');
+          else if (line.includes(',')) parts = line.split(',');
+        }
+        if (parts && parts.length >= 2) {
+          const term = parts[0].trim();
+          const def = parts.slice(1).join(' ').trim();
+          if (term && def) cards.push({ id: 'c-' + Math.random().toString(36).slice(2, 8), term, def, status: 'new', suspended: false });
+        }
+      }
+      return cards;
+    }
+
+    function renderCreate() {
+      const seps = ['Auto', 'Tab', 'Comma', 'Dash', 'Colon', 'Custom'];
+      const parsed = parseCreateText(state.createText, state.createSeparator, state.createCustomSep);
+      const canSubmit = state.createName.trim().length > 0 && parsed.length > 0;
+
+      return `
+        <div class="screen-enter space-y-5">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('decks')" aria-label="Back" class="glass tap-44 w-11 h-11 rounded-full flex items-center justify-center tactile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <h1 class="font-serif-editorial text-[26px]">Create a deck</h1>
+            <div class="w-11"></div>
+          </div>
+
+          <div class="glass squircle-lg p-4 border-dashed border-2" style="border-color: var(--glass-border-subtle);">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[12px] font-semibold" style="color: var(--text-secondary);">Paste your deck here</span>
+              <button onclick="loadSampleCards()" class="min-h-[36px] px-3 rounded-full text-[12px] font-semibold tactile" style="background: var(--pill-active-bg);">
+                Load sample
+              </button>
+            </div>
+            <textarea oninput="state.createText = this.value; updateCreateCount();"
+                      rows="5"
+                      placeholder="One card per line, e.g.&#10;Mitosis - Cell division&#10;Osmosis - Water diffusion"
+                      class="w-full bg-transparent outline-none text-[14px] leading-relaxed resize-none">${state.createText}</textarea>
+            <div class="flex items-center justify-between pt-3 border-t text-[12px]" style="border-color: var(--glass-border-subtle); color: var(--text-secondary);">
+              <span id="parsed-count" class="font-mono-num font-medium">${parsed.length} ${parsed.length === 1 ? 'card' : 'cards'} detected</span>
+              <label class="cursor-pointer font-semibold underline underline-offset-2 py-1">
+                or choose CSV, TSV or text file
+                <input type="file" accept=".csv,.tsv,.txt" onchange="handleFileImport(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-[13px] font-semibold block" style="color: var(--text-secondary);">Separator</label>
+            <div class="flex flex-wrap gap-2">
+              ${seps.map(s => {
+                const act = state.createSeparator === s;
+                return `
+                  <button onclick="state.createSeparator='${s}'; render();"
+                          class="min-h-[44px] px-4 rounded-full text-[13px] font-medium tactile"
+                          style="${act ? `background: var(--cta-bg); color: var(--cta-text);` : `background: var(--glass-bg); border: 1px solid var(--glass-border);`}">
+                    ${act ? '✓ ' : ''}${s}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${state.createSeparator === 'Custom' ? `
+              <input type="text" value="${state.createCustomSep}" oninput="state.createCustomSep = this.value; updateCreateCount();"
+                     placeholder="Custom delimiter (e.g. ::)"
+                     class="glass w-full rounded-2xl px-4 min-h-[46px] text-[14px] outline-none mt-1" />
+            ` : ''}
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-[13px] font-semibold block" style="color: var(--text-secondary);">Deck name</label>
+            <input type="text" value="${state.createName}" oninput="state.createName = this.value; updateCreateCount();"
+                   placeholder="e.g. Biology chapter 3"
+                   class="glass w-full rounded-2xl px-4 min-h-[48px] text-[14px] outline-none" />
+          </div>
+
+          <button id="create-submit-btn" onclick="submitNewDeck()"
+                  class="w-full min-h-[52px] rounded-full font-semibold text-[15px] tactile shadow-lg"
+                  style="background: var(--cta-bg); color: var(--cta-text); opacity: ${canSubmit ? '1' : '0.45'};">
+            Create Deck
+          </button>
+        </div>
+      `;
+    }
+
+    function updateCreateCount() {
+      const parsed = parseCreateText(state.createText, state.createSeparator, state.createCustomSep);
+      const countEl = document.getElementById('parsed-count');
+      const btn = document.getElementById('create-submit-btn');
+      if (countEl) countEl.textContent = `${parsed.length} ${parsed.length === 1 ? 'card' : 'cards'} detected`;
+      if (btn) btn.style.opacity = (state.createName.trim().length > 0 && parsed.length > 0) ? '1' : '0.45';
+    }
+
+    function loadSampleCards() {
+      state.createName = 'Cell Biology';
+      state.createText = 'Mitosis - Nuclear division producing two identical daughter cells\nMitochondria - Organelle generating ATP via oxidative phosphorylation\nRibosome - Molecular machine that synthesizes proteins from mRNA\nGolgi Apparatus - Modifies, sorts, and packages proteins for secretion';
+      render();
+      showToast('Sample deck loaded');
+    }
+
+    function handleFileImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.createText = ev.target.result || '';
+        if (!state.createName) state.createName = file.name.replace(/\.[^/.]+$/, '');
+        render();
+        showToast(`Imported ${file.name}`);
+      };
+      reader.readAsText(file);
+    }
+
+    function submitNewDeck() {
+      const parsed = parseCreateText(state.createText, state.createSeparator, state.createCustomSep);
+      if (!state.createName.trim() || parsed.length === 0) {
+        showToast('Add a deck name and at least 1 card');
+        return;
+      }
+      const newDeck = {
+        id: 'deck-' + Date.now(),
+        name: state.createName.trim(),
+        createdAt: 'Dec 10, 2026',
+        lastStudied: 'Not studied yet',
+        cards: parsed
+      };
+      state.decks.unshift(newDeck);
+      state.createText = '';
+      state.createName = '';
+      showToast(`Created "${newDeck.name}"`);
+      navigate('detail', newDeck.id);
+    }
+
+    /* ==========================================================================
+       SCREEN 4: DECK DETAIL (Compact Carousel, Single Ring + 3-Part Breakdown, Sticky Study)
+       ========================================================================== */
+    function renderDetail() {
+      const deck = getDeck(state.activeDeckId);
+      const b = getDeckBreakdown(deck);
+      const activeCards = deck.cards.filter(c => !c.suspended);
+      const idx = Math.min(state.detailPreviewIdx, Math.max(0, activeCards.length - 1));
+      const previewCard = activeCards[idx] || { term: 'No cards', def: 'Tap + Add card below to begin.' };
+
+      const radius = 34;
+      const circumference = 2 * Math.PI * radius;
+      const strokeOffset = circumference - (b.progressPct / 100) * circumference;
+
+      return `
+        <div class="screen-enter space-y-4">
+          <!-- Header -->
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('decks')" aria-label="Back to decks" class="glass tap-44 w-11 h-11 rounded-full flex items-center justify-center tactile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button onclick="openDeckActionSheet()" aria-label="Deck actions" class="glass tap-44 w-11 h-11 rounded-full flex items-center justify-center tactile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+            </button>
+          </div>
+
+          <!-- Compact Card Preview Carousel (~25% height = 180px, condenses on scroll) -->
+          <div id="detail-carousel-wrap" class="preview-carousel-wrap space-y-2">
+            <div class="relative card-scene h-[176px]">
+              <div onclick="state.detailPreviewFlipped = !state.detailPreviewFlipped; render();"
+                   class="card-inner cursor-pointer ${state.detailPreviewFlipped ? 'is-flipped' : ''}">
+                <div class="card-face glass-strong">
+                  <div class="font-serif-editorial text-[32px] leading-tight mb-2">${previewCard.term}</div>
+                  <span class="font-mono-num text-[12px] font-medium uppercase tracking-wider" style="color: var(--text-secondary);">TAP TO FLIP</span>
+                </div>
+                <div class="card-face card-face-back glass-strong">
+                  <p class="text-[14px] leading-relaxed line-clamp-4">${previewCard.def}</p>
+                </div>
+              </div>
+
+              ${activeCards.length > 1 ? `
+                <button onclick="event.stopPropagation(); stepDetailPreview(-1)" aria-label="Previous card"
+                        class="glass tap-44 w-11 h-11 absolute left-2 top-1/2 -translate-y-1/2 rounded-full flex items-center justify-center tactile z-10">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <button onclick="event.stopPropagation(); stepDetailPreview(1)" aria-label="Next card"
+                        class="glass tap-44 w-11 h-11 absolute right-2 top-1/2 -translate-y-1/2 rounded-full flex items-center justify-center tactile z-10">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="flex items-center justify-center gap-1.5">
+              ${activeCards.slice(0, 7).map((_, i) => `
+                <span class="h-1.5 rounded-full transition-all"
+                      style="width: ${i === idx % 7 ? '18px' : '6px'}; background: var(--text-primary); opacity: ${i === idx % 7 ? '0.9' : '0.28'};"></span>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Deck Title & Single Progress Ring + 3-Part Breakdown -->
+          <div>
+            <h1 class="font-serif-editorial text-[34px] leading-tight">${deck.name}</h1>
+            <p class="font-mono-num text-[12px] mt-0.5" style="color: var(--text-secondary);">
+              Created ${deck.createdAt} · ${b.total} ${b.total === 1 ? 'card' : 'cards'}
+            </p>
+          </div>
+
+          <div class="glass squircle-lg p-4 flex items-center gap-4">
+            <!-- Single Clear Progress Ring -->
+            <div class="relative w-[84px] h-[84px] shrink-0 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 84 84">
+                <circle cx="42" cy="42" r="${radius}" fill="none" stroke="currentColor" stroke-width="7" class="opacity-15" />
+                <circle cx="42" cy="42" r="${radius}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"
+                        stroke-dasharray="${circumference}" stroke-dashoffset="${strokeOffset}"
+                        style="transition: stroke-dashoffset 0.6s var(--spring);" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span class="font-mono-num text-[16px] font-semibold leading-none">${b.progressPct}%</span>
+              </div>
+            </div>
+
+            <!-- 3-Part Breakdown: New, Learning, Review -->
+            <div class="flex-1 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-2xl py-2.5 px-1" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[18px] font-semibold leading-tight">${b.newCount}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">New</div>
+              </div>
+              <div class="rounded-2xl py-2.5 px-1" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[18px] font-semibold leading-tight">${b.learningCount}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">Learning</div>
+              </div>
+              <div class="rounded-2xl py-2.5 px-1" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[18px] font-semibold leading-tight">${b.reviewCount}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">Review</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cards List -->
+          <section class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-[24px]">Cards</h2>
+              <button onclick="openAddCardModal()" class="glass rounded-full px-4 min-h-[44px] text-[13px] font-semibold tactile">
+                + Add card
+              </button>
+            </div>
+            <div class="space-y-2.5">
+              ${activeCards.map(c => `
+                <div class="glass squircle-sm px-4 py-3.5">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="font-serif-editorial text-[21px] leading-tight">${c.term}</span>
+                    <span class="font-mono-num text-[12px] capitalize px-2.5 py-0.5 rounded-full" style="background: var(--pill-active-bg); color: var(--text-secondary);">${c.status}</span>
+                  </div>
+                  <p class="text-[13px] leading-relaxed" style="color: var(--text-secondary);">${c.def}</p>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderDetailStickyFooter() {
+      const deck = getDeck(state.activeDeckId);
+      return `
+        <div class="bottom-fade-scrim pt-8 pb-5 px-5 flex items-center gap-2.5 pointer-events-auto">
+          <button onclick="navigate('study', '${deck.id}', 'spaced')"
+                  class="flex-1 min-h-[52px] rounded-full font-semibold text-[15px] flex items-center justify-center gap-2 tactile shadow-xl"
+                  style="background: var(--cta-bg); color: var(--cta-text);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            Study
+          </button>
+          <button onclick="openModePickerSheet('${deck.id}')" aria-label="Choose study mode"
+                  class="glass-strong tap-44 w-[52px] h-[52px] rounded-full flex items-center justify-center tactile shadow-lg">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      `;
+    }
+
+    function stepDetailPreview(dir) {
+      const deck = getDeck(state.activeDeckId);
+      const len = deck.cards.filter(c => !c.suspended).length;
+      if (!len) return;
+      state.detailPreviewIdx = (state.detailPreviewIdx + dir + len) % len;
+      state.detailPreviewFlipped = false;
+      render();
+    }
+
+    /* ==========================================================================
+       SCREEN 5: REVIEW SCREEN + SESSION COMPLETE
+       ========================================================================== */
+    function startStudySession(deckId, mode) {
+      const deck = getDeck(deckId);
+      state.studyMode = mode || 'spaced';
+      state.cramMode = false;
+      state.studyQueue = deck.cards.filter(c => !c.suspended).map(c => c.id);
+      state.studyIdx = 0;
+      state.studyFlipped = false;
+      state.sessionComplete = false;
+      state.sessionStartTime = Date.now();
+      state.sessionReviewed = 0;
+      state.sessionCorrect = 0;
+      state.sessionElapsedSec = 0;
+    }
+
+    function renderStudy() {
+      const deck = getDeck(state.activeDeckId);
+
+      if (state.sessionComplete) {
+        return renderSessionComplete(deck);
+      }
+
+      if (state.studyQueue.length === 0) {
+        return `
+          <div class="screen-enter h-full flex flex-col items-center justify-center text-center space-y-4">
+            <h2 class="font-serif-editorial text-[32px]">No active cards</h2>
+            <button onclick="navigate('detail', '${deck.id}')" class="glass min-h-[48px] rounded-full px-6 text-[14px] font-semibold">Back to deck</button>
+          </div>
+        `;
+      }
+
+      const cardId = state.studyQueue[state.studyIdx];
+      const card = deck.cards.find(c => c.id === cardId) || deck.cards[0];
+      const next1 = state.studyQueue[state.studyIdx + 1] ? deck.cards.find(c => c.id === state.studyQueue[state.studyIdx + 1]) : null;
+      const progressPct = ((state.studyIdx + 1) / state.studyQueue.length) * 100;
+
+      const subtitleText = state.cramMode ? 'Not saved to schedule' : MODE_META[state.studyMode].label;
+      const subtitleColor = state.cramMode ? 'var(--orange-accent)' : 'var(--text-secondary)';
+      const barColor = state.cramMode ? 'var(--orange-dot)' : 'var(--text-primary)';
+
+      return `
+        <div class="screen-enter flex flex-col justify-between" style="min-height: calc(100% - 8px);">
+          <!-- Top Header -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <button onclick="navigate('detail', '${deck.id}')" aria-label="Close review"
+                      class="glass tap-44 w-11 h-11 rounded-full flex items-center justify-center tactile">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+
+              <div class="text-center">
+                <div class="font-mono-num text-[15px] font-semibold leading-tight">${state.studyIdx + 1} / ${state.studyQueue.length}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: ${subtitleColor};">${subtitleText}</div>
+              </div>
+
+              <!-- Cram Mode ⚡ Toggle -->
+              <button onclick="toggleCramMode()" aria-label="Toggle cram mode"
+                      class="tap-44 w-11 h-11 rounded-full flex items-center justify-center tactile transition-all"
+                      style="${state.cramMode
+                        ? 'background: #E05A1E; color: #FFFFFF; box-shadow: 0 6px 18px rgba(224,90,30,0.35);'
+                        : 'background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-primary);'}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="${state.cramMode ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </button>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: var(--pill-active-bg);">
+              <div class="h-full rounded-full transition-all duration-400" style="width: ${progressPct}%; background: ${barColor};"></div>
+            </div>
+          </div>
+
+          <!-- 3D Flashcard Stage -->
+          <div class="relative flex-1 my-5 flex items-center justify-center">
+            <div class="relative w-full h-[380px] sm:h-[420px] card-scene">
+              ${next1 ? `
+                <div class="stack-card-layer stack-card-1 glass flex items-center justify-center p-8 text-center">
+                  <span class="font-serif-editorial text-[28px]" style="color: var(--text-secondary);">${next1.term}</span>
+                </div>
+              ` : ''}
+
+              <div onclick="flipStudyCard()" role="button" tabindex="0" class="relative z-10 w-full h-full cursor-pointer select-none">
+                <div class="card-inner ${state.studyFlipped ? 'is-flipped' : ''}">
+                  <!-- Front -->
+                  <div class="card-face glass-strong">
+                    <span class="font-mono-num text-[12px] font-medium mb-4" style="color: var(--text-secondary);">${deck.name}</span>
+                    <div class="font-serif-editorial text-[40px] leading-[1.08] tracking-tight">${card.term}</div>
+                    <span class="absolute bottom-6 font-mono-num text-[12px] font-medium uppercase tracking-wider" style="color: var(--text-secondary);">TAP TO FLIP</span>
+                  </div>
+                  <!-- Back -->
+                  <div class="card-face card-face-back glass-strong">
+                    <span class="font-mono-num text-[12px] font-semibold mb-3" style="color: var(--text-secondary);">${card.term}</span>
+                    <p class="text-[16px] leading-relaxed px-2">${card.def}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Conditional Bottom Controls:
+               BEFORE FLIP: Navigation Row (‹ Edit Suspend ›)
+               AFTER FLIP:  4-Column 60px Grade Row (Hides Nav Row completely) -->
+          ${state.studyFlipped ? `
+            <div class="grid grid-cols-4 gap-2">
+              <!-- Again: Red-orange outline -->
+              <button onclick="gradeCard('again')"
+                      class="h-[60px] rounded-[18px] flex flex-col items-center justify-center tactile"
+                      style="border: 1.5px solid var(--orange-accent); background: var(--orange-soft-bg); color: var(--orange-accent);">
+                <span class="text-[14px] font-semibold leading-tight">Again</span>
+                <span class="font-mono-num text-[12px] leading-tight mt-0.5">1m</span>
+              </button>
+
+              <!-- Hard: Neutral gray solid -->
+              <button onclick="gradeCard('hard')"
+                      class="h-[60px] rounded-[18px] flex flex-col items-center justify-center tactile"
+                      style="background: var(--hard-bg); color: var(--hard-text);">
+                <span class="text-[14px] font-semibold leading-tight">Hard</span>
+                <span class="font-mono-num text-[12px] leading-tight mt-0.5">10m</span>
+              </button>
+
+              <!-- Good: Solid dark (light mode) / solid light (dark mode) -->
+              <button onclick="gradeCard('good')"
+                      class="h-[60px] rounded-[18px] flex flex-col items-center justify-center tactile shadow-md"
+                      style="background: var(--cta-bg); color: var(--cta-text);">
+                <span class="text-[14px] font-semibold leading-tight">Good</span>
+                <span class="font-mono-num text-[12px] leading-tight mt-0.5">1d</span>
+              </button>
+
+              <!-- Easy: Dark outline (light mode) / light outline (dark mode) -->
+              <button onclick="gradeCard('easy')"
+                      class="h-[60px] rounded-[18px] flex flex-col items-center justify-center tactile"
+                      style="border: 1.5px solid var(--text-primary); background: transparent; color: var(--text-primary);">
+                <span class="text-[14px] font-semibold leading-tight">Easy</span>
+                <span class="font-mono-num text-[12px] leading-tight mt-0.5">4d</span>
+              </button>
+            </div>
+          ` : `
+            <div class="flex items-center gap-2">
+              <button onclick="stepStudy(-1)" aria-label="Previous card" class="glass tap-44 w-12 h-12 rounded-full flex items-center justify-center tactile shrink-0">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button onclick="openEditCardModal('${card.id}')" class="glass flex-1 min-h-[48px] rounded-full text-[14px] font-semibold tactile">Edit</button>
+              <button onclick="suspendCurrentCard('${card.id}')" class="glass flex-1 min-h-[48px] rounded-full text-[14px] font-semibold tactile">Suspend</button>
+              <button onclick="stepStudy(1)" aria-label="Next card" class="glass tap-44 w-12 h-12 rounded-full flex items-center justify-center tactile shrink-0">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderSessionComplete(deck) {
+      const accuracy = state.sessionReviewed ? Math.round((state.sessionCorrect / state.sessionReviewed) * 100) : 100;
+      const mins = Math.floor(state.sessionElapsedSec / 60);
+      const secs = String(state.sessionElapsedSec % 60).padStart(2, '0');
+
+      return `
+        <div class="screen-enter flex flex-col justify-center py-6 space-y-6" style="min-height: calc(100% - 20px);">
+          <div class="glass-strong squircle-lg p-6 text-center space-y-6">
+            <div class="w-14 h-14 mx-auto rounded-full flex items-center justify-center" style="background: var(--cta-bg); color: var(--cta-text);">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+
+            <div>
+              <div class="text-[12px] font-mono-num uppercase tracking-wider mb-1" style="color: var(--text-secondary);">
+                ${state.cramMode ? 'Cram session' : MODE_META[state.studyMode].label}
+              </div>
+              <h1 class="font-serif-editorial text-[36px] leading-tight">Session complete</h1>
+              <p class="text-[14px] mt-1" style="color: var(--text-secondary);">${deck.name}</p>
+            </div>
+
+            <!-- 3 Mono Stat Blocks -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="rounded-2xl py-3 px-2" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[22px] font-semibold">${state.sessionReviewed}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">Reviewed</div>
+              </div>
+              <div class="rounded-2xl py-3 px-2" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[22px] font-semibold">${accuracy}%</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">Accuracy</div>
+              </div>
+              <div class="rounded-2xl py-3 px-2" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[22px] font-semibold">${mins}:${secs}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">Time</div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2">
+              <button onclick="startStudySession('${deck.id}', '${state.studyMode}'); render();"
+                      class="w-full min-h-[50px] rounded-full font-semibold text-[15px] tactile"
+                      style="background: var(--cta-bg); color: var(--cta-text);">
+                Study again
+              </button>
+              <button onclick="navigate('detail', '${deck.id}')"
+                      class="glass w-full min-h-[50px] rounded-full font-semibold text-[15px] tactile">
+                Back to deck
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function flipStudyCard() {
+      state.studyFlipped = !state.studyFlipped;
+      render();
+    }
+
+    function toggleCramMode() {
+      state.cramMode = !state.cramMode;
+      render();
+    }
+
+    function gradeCard(grade) {
+      const deck = getDeck(state.activeDeckId);
+      const cardId = state.studyQueue[state.studyIdx];
+      const card = deck.cards.find(c => c.id === cardId);
+
+      state.sessionReviewed += 1;
+      if (grade !== 'again') state.sessionCorrect += 1;
+
+      if (!state.cramMode && card) {
+        if (grade === 'good' || grade === 'easy') card.status = 'review';
+        else card.status = 'learning';
+        deck.lastStudied = 'Studied today';
+        state.weeklyReviews[4] += 1;
+      }
+
+      if (deck.id === 'hellooo' && !state.cramMode && (grade === 'good' || grade === 'easy')) {
+        state.allCaughtUp = true;
+      }
+
+      // In Keep Going mode, requeue Again/Hard cards
+      if (state.studyMode === 'keepgoing' && (grade === 'again' || grade === 'hard')) {
+        state.studyQueue.push(cardId);
+      }
+
+      if (state.studyIdx + 1 >= state.studyQueue.length) {
+        state.sessionElapsedSec = Math.max(1, Math.round((Date.now() - state.sessionStartTime) / 1000));
+        state.sessionComplete = true;
+      } else {
+        state.studyIdx += 1;
+        state.studyFlipped = false;
+      }
+      render();
+    }
+
+    function stepStudy(dir) {
+      if (!state.studyQueue.length) return;
+      state.studyIdx = (state.studyIdx + dir + state.studyQueue.length) % state.studyQueue.length;
+      state.studyFlipped = false;
+      render();
+    }
+
+    function suspendCurrentCard(cardId) {
+      const deck = getDeck(state.activeDeckId);
+      const card = deck.cards.find(c => c.id === cardId);
+      if (card) {
+        card.suspended = true;
+        state.studyQueue = state.studyQueue.filter(id => id !== cardId);
+        if (state.studyIdx >= state.studyQueue.length) state.studyIdx = 0;
+        state.studyFlipped = false;
+        showToast(`Suspended "${card.term}"`);
+        render();
+      }
+    }
+
+    /* ==========================================================================
+       SCREEN 6: STATS
+       ========================================================================== */
+    function renderStats() {
+      const allCards = state.decks.flatMap(d => d.cards.filter(c => !c.suspended));
+      const newC = allCards.filter(c => c.status === 'new').length;
+      const learnC = allCards.filter(c => c.status === 'learning').length;
+      const revC = allCards.filter(c => c.status === 'review').length;
+      const maxBar = Math.max(...state.weeklyReviews, 1);
+      const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      return `
+        <div class="screen-enter space-y-5">
+          <div>
+            <h1 class="font-serif-editorial text-[36px] leading-none">Stats</h1>
+            <p class="text-[13px] mt-1" style="color: var(--text-secondary);">Local-first study summary</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="glass squircle-md p-4">
+              <div class="text-[12px] font-medium" style="color: var(--text-secondary);">Study streak</div>
+              <div class="font-mono-num text-[32px] font-semibold mt-1">${state.streakDays}<span class="text-[14px] font-normal ml-1" style="color: var(--text-secondary);">days</span></div>
+            </div>
+            <div class="glass squircle-md p-4">
+              <div class="text-[12px] font-medium" style="color: var(--text-secondary);">Retention rate</div>
+              <div class="font-mono-num text-[32px] font-semibold mt-1">${state.retentionPreset}%</div>
+            </div>
+          </div>
+
+          <!-- 7-Day Glass Bar Chart -->
+          <div class="glass squircle-lg p-5 space-y-4">
+            <div class="flex items-baseline justify-between">
+              <h2 class="font-serif-editorial text-[22px] leading-none">Reviewed this week</h2>
+              <span class="font-mono-num text-[12px]" style="color: var(--text-secondary);">${state.weeklyReviews.reduce((a, b) => a + b, 0)} total</span>
+            </div>
+            <div class="grid grid-cols-7 gap-2 items-end h-[120px] pt-2">
+              ${state.weeklyReviews.map((val, i) => {
+                const h = Math.max(8, Math.round((val / maxBar) * 86));
+                return `
+                  <div class="flex flex-col items-center gap-1.5">
+                    <div class="w-full rounded-t-xl transition-all duration-500"
+                         style="height: ${h}px; background: ${val > 0 ? 'var(--cta-bg)' : 'var(--pill-active-bg)'};"></div>
+                    <span class="font-mono-num text-[12px]" style="color: var(--text-secondary);">${dayLabels[i]}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Library Breakdown -->
+          <div class="glass squircle-lg p-5 space-y-3">
+            <h2 class="font-serif-editorial text-[22px] leading-none">Library state</h2>
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="rounded-2xl py-3" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[20px] font-semibold">${newC}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">New</div>
+              </div>
+              <div class="rounded-2xl py-3" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[20px] font-semibold">${learnC}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">Learning</div>
+              </div>
+              <div class="rounded-2xl py-3" style="background: var(--pill-active-bg);">
+                <div class="font-mono-num text-[20px] font-semibold">${revC}</div>
+                <div class="text-[12px] font-medium mt-0.5" style="color: var(--text-secondary);">Review</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       SCREEN 7: SETTINGS (Appearance, Daily Limits, Retention Preset, Backup)
+       ========================================================================== */
+    function renderToggle(isOn, onclickExpr, label) {
+      return `
+        <button onclick="${onclickExpr}" role="switch" aria-checked="${isOn}" aria-label="${label}"
+                class="tap-44 flex items-center justify-end">
+          <div class="w-12 h-7 rounded-full p-1 transition-all duration-300 flex items-center"
+               style="background: ${isOn ? 'var(--cta-bg)' : 'var(--pill-active-bg)'};">
+            <div class="w-5 h-5 rounded-full transition-transform duration-300 shadow"
+                 style="background: ${isOn ? 'var(--cta-text)' : '#FFFFFF'}; transform: translateX(${isOn ? '20px' : '0'});"></div>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderSettings() {
+      const presets = [
+        { val: 85, title: 'Chill', pct: '85%' },
+        { val: 90, title: 'Standard', pct: '90%' },
+        { val: 95, title: 'Exam', pct: '95%' }
+      ];
+
+      return `
+        <div class="screen-enter space-y-5">
+          <!-- Header -->
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('home')" aria-label="Back to Home" class="glass tap-44 w-11 h-11 rounded-full flex items-center justify-center tactile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <h1 class="font-serif-editorial text-[28px]">Settings</h1>
+            <div class="w-11"></div>
+          </div>
+
+          <!-- Appearance -->
+          <section class="space-y-2">
+            <h2 class="text-[12px] font-semibold uppercase tracking-wider px-1" style="color: var(--text-secondary);">Appearance</h2>
+            <div class="glass squircle-lg divide-y" style="border-color: var(--glass-border-subtle);">
+              <div class="px-4 py-2.5 flex items-center justify-between">
+                <div>
+                  <div class="text-[14px] font-semibold">Dark glass</div>
+                  <div class="text-[12px]" style="color: var(--text-secondary);">Obsidian frosted theme</div>
+                </div>
+                ${renderToggle(state.theme === 'dark', "setTheme(state.theme === 'dark' ? 'light' : 'dark')", 'Dark glass')}
+              </div>
+              <div class="px-4 py-2.5 flex items-center justify-between">
+                <div>
+                  <div class="text-[14px] font-semibold">Reduce motion</div>
+                  <div class="text-[12px]" style="color: var(--text-secondary);">Minimize card & UI transitions</div>
+                </div>
+                ${renderToggle(state.reducedMotion, 'toggleReducedMotion()', 'Reduce motion')}
+              </div>
+              <div class="px-4 py-2.5 flex items-center justify-between">
+                <div>
+                  <div class="text-[14px] font-semibold">Reduce transparency</div>
+                  <div class="text-[12px]" style="color: var(--text-secondary);">Solid surfaces instead of blur</div>
+                </div>
+                ${renderToggle(state.reduceTransparency, 'toggleReduceTransparency()', 'Reduce transparency')}
+              </div>
+            </div>
+          </section>
+
+          <!-- Daily Limits -->
+          <section class="space-y-2">
+            <h2 class="text-[12px] font-semibold uppercase tracking-wider px-1" style="color: var(--text-secondary);">Daily limits</h2>
+            <div class="glass squircle-lg divide-y" style="border-color: var(--glass-border-subtle);">
+              <div class="px-4 py-2.5 flex items-center justify-between">
+                <div class="text-[14px] font-semibold">New cards / day</div>
+                <div class="flex items-center gap-2">
+                  <button onclick="adjustLimit('dailyNewLimit', -5)" aria-label="Decrease new cards"
+                          class="tap-44 w-11 h-11 rounded-full flex items-center justify-center font-mono-num text-[18px] tactile"
+                          style="background: var(--pill-active-bg);">−</button>
+                  <span class="font-mono-num text-[15px] font-semibold w-9 text-center">${state.dailyNewLimit}</span>
+                  <button onclick="adjustLimit('dailyNewLimit', 5)" aria-label="Increase new cards"
+                          class="tap-44 w-11 h-11 rounded-full flex items-center justify-center font-mono-num text-[18px] tactile"
+                          style="background: var(--pill-active-bg);">+</button>
+                </div>
+              </div>
+              <div class="px-4 py-2.5 flex items-center justify-between">
+                <div class="text-[14px] font-semibold">Max reviews / day</div>
+                <div class="flex items-center gap-2">
+                  <button onclick="adjustLimit('dailyReviewLimit', -10)" aria-label="Decrease max reviews"
+                          class="tap-44 w-11 h-11 rounded-full flex items-center justify-center font-mono-num text-[18px] tactile"
+                          style="background: var(--pill-active-bg);">−</button>
+                  <span class="font-mono-num text-[15px] font-semibold w-9 text-center">${state.dailyReviewLimit}</span>
+                  <button onclick="adjustLimit('dailyReviewLimit', 10)" aria-label="Increase max reviews"
+                          class="tap-44 w-11 h-11 rounded-full flex items-center justify-center font-mono-num text-[18px] tactile"
+                          style="background: var(--pill-active-bg);">+</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Retention Preset -->
+          <section class="space-y-2">
+            <h2 class="text-[12px] font-semibold uppercase tracking-wider px-1" style="color: var(--text-secondary);">Retention preset</h2>
+            <div class="glass squircle-md p-1.5 grid grid-cols-3 gap-1.5">
+              ${presets.map(p => {
+                const act = state.retentionPreset === p.val;
+                return `
+                  <button onclick="state.retentionPreset=${p.val}; render(); showToast('Retention: ${p.title} ${p.pct}');"
+                          class="min-h-[52px] rounded-[16px] flex flex-col items-center justify-center tactile transition-all"
+                          style="${act ? `background: var(--cta-bg); color: var(--cta-text);` : `color: var(--text-primary);`}">
+                    <span class="text-[13px] font-semibold leading-tight">${p.title}</span>
+                    <span class="font-mono-num text-[12px] leading-tight mt-0.5" style="color: ${act ? 'inherit' : 'var(--text-secondary)'};">${p.pct}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- Backup -->
+          <section class="space-y-2">
+            <h2 class="text-[12px] font-semibold uppercase tracking-wider px-1" style="color: var(--text-secondary);">Backup</h2>
+            <div class="glass squircle-lg divide-y" style="border-color: var(--glass-border-subtle);">
+              <div class="p-3 grid grid-cols-2 gap-2.5">
+                <button onclick="exportFullLibrary()" class="min-h-[46px] rounded-2xl text-[13px] font-semibold tactile" style="background: var(--pill-active-bg);">
+                  Export library
+                </button>
+                <button onclick="document.getElementById('import-library-input').click()" class="min-h-[46px] rounded-2xl text-[13px] font-semibold tactile" style="background: var(--pill-active-bg);">
+                  Import library
+                </button>
+              </div>
+              <div class="px-4 py-3 flex items-center justify-between text-[13px]">
+                <span style="color: var(--text-secondary);">Last backup</span>
+                <span class="font-mono-num font-semibold">${state.lastBackupDate}</span>
+              </div>
+              <div class="px-4 py-2.5 flex items-center justify-between">
+                <div class="text-[14px] font-semibold">Backup reminder</div>
+                ${renderToggle(state.backupReminder, 'state.backupReminder=!state.backupReminder; render();', 'Backup reminder')}
+              </div>
+            </div>
+          </section>
+
+          <!-- Privacy Note -->
+          <p class="text-center text-[13px] font-medium pt-1" style="color: var(--text-secondary);">
+            Everything stays on your device.
+          </p>
+        </div>
+      `;
+    }
+
+    function adjustLimit(key, delta) {
+      state[key] = Math.max(5, Math.min(500, state[key] + delta));
+      render();
+    }
+
+    function exportFullLibrary() {
+      const blob = new Blob([JSON.stringify({ decks: state.decks, exams: state.exams }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'kip-library-backup.json'; a.click();
+      URL.revokeObjectURL(url);
+      state.lastBackupDate = 'Dec 10, 2026';
+      render();
+      showToast('Library exported');
+    }
+
+    function handleImportLibrary(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.decks)) state.decks = data.decks;
+          if (Array.isArray(data.exams)) state.exams = data.exams;
+          showToast('Library imported');
+          render();
+        } catch {
+          showToast('Invalid backup file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ==========================================================================
+       MODALS & BOTTOM SHEETS
+       ========================================================================== */
+    function openModal(html) {
+      const modal = document.getElementById('modal-layer');
+      modal.classList.remove('hidden');
+      modal.innerHTML = html;
+      modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('modal-layer');
+      modal.classList.add('hidden');
+      modal.innerHTML = '';
+    }
+
+    // Mode Picker Bottom Sheet
+    function openModePickerSheet(deckId) {
+      const options = [
+        { id: 'spaced', title: 'Spaced review', desc: 'Scheduled FSRS intervals' },
+        { id: 'runthrough', title: 'Run through', desc: 'Each card once, no grading pressure' },
+        { id: 'keepgoing', title: 'Keep going', desc: 'Hard cards come back more often' }
+      ];
+      openModal(`
+        <div class="glass-strong squircle-lg w-full max-w-[360px] p-5 space-y-3 screen-enter">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif-editorial text-[26px]">Choose study mode</h3>
+            <button onclick="closeModal()" aria-label="Close" class="tap-44 w-11 h-11 rounded-full flex items-center justify-center" style="background: var(--pill-active-bg);">✕</button>
+          </div>
+          <div class="space-y-2.5">
+            ${options.map(opt => `
+              <button onclick="closeModal(); navigate('study', '${deckId}', '${opt.id}');"
+                      class="w-full min-h-[60px] text-left glass squircle-sm px-4 py-3 tactile flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-[15px] font-semibold">${opt.title}</div>
+                  <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">${opt.desc}</div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    // Add Exam Modal
+    function openAddExamModal() {
+      openModal(`
+        <div class="glass-strong squircle-lg w-full max-w-[360px] p-5 space-y-4 screen-enter">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif-editorial text-[26px]">Add exam</h3>
+            <button onclick="closeModal()" aria-label="Close" class="tap-44 w-11 h-11 rounded-full flex items-center justify-center" style="background: var(--pill-active-bg);">✕</button>
+          </div>
+          <div class="space-y-3">
+            <input id="exam-name-input" type="text" placeholder="Exam name (e.g. Organic Chem)" class="glass w-full rounded-2xl px-4 min-h-[46px] text-[14px] outline-none" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="exam-day-input" type="number" min="11" max="31" value="11" placeholder="Dec Day" class="glass w-full rounded-2xl px-4 min-h-[46px] text-[14px] font-mono-num outline-none" />
+              <input id="exam-cpd-input" type="number" min="1" max="200" value="15" placeholder="Cards/day" class="glass w-full rounded-2xl px-4 min-h-[46px] text-[14px] font-mono-num outline-none" />
+            </div>
+            <p class="text-[12px]" style="color: var(--text-secondary);">Enter a day in Dec 2026 (11–31) and target cards/day.</p>
+          </div>
+          <button onclick="saveNewExam()" class="w-full min-h-[48px] rounded-full text-[15px] font-semibold tactile" style="background: var(--cta-bg); color: var(--cta-text);">
+            Save exam
+          </button>
+        </div>
+      `);
+    }
+
+    function saveNewExam() {
+      const name = document.getElementById('exam-name-input').value.trim();
+      const day = parseInt(document.getElementById('exam-day-input').value, 10) || 12;
+      const cpd = parseInt(document.getElementById('exam-cpd-input').value, 10) || 12;
+      if (!name) { showToast('Enter an exam name'); return; }
+      const daysLeft = Math.max(1, day - 10);
+      state.exams.unshift({ id: 'ex-' + Date.now(), name, month: 'DEC', day, daysLeft, cardsPerDay: cpd });
+      closeModal();
+      showToast(`Added "${name}"`);
+      render();
+    }
+
+    // Deck Detail "..." Bottom Action Sheet
+    function openDeckActionSheet() {
+      const deck = getDeck(state.activeDeckId);
+      openModal(`
+        <div class="glass-strong squircle-lg w-full max-w-[360px] p-5 space-y-2.5 screen-enter">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-serif-editorial text-[24px] truncate">${deck.name}</h3>
+            <button onclick="closeModal()" aria-label="Close" class="tap-44 w-11 h-11 rounded-full flex items-center justify-center" style="background: var(--pill-active-bg);">✕</button>
+          </div>
+          <button onclick="exportSingleDeck('${deck.id}')" class="w-full min-h-[50px] text-left glass squircle-sm px-4 text-[15px] font-medium tactile">Export</button>
+          <button onclick="duplicateDeck('${deck.id}')" class="w-full min-h-[50px] text-left glass squircle-sm px-4 text-[15px] font-medium tactile">Duplicate</button>
+          <button onclick="openResetConfirmDialog('${deck.id}')" class="w-full min-h-[50px] text-left glass squircle-sm px-4 text-[15px] font-semibold tactile" style="color: var(--orange-accent);">Reset progress</button>
+        </div>
+      `);
+    }
+
+    function exportSingleDeck(deckId) {
+      const deck = getDeck(deckId);
+      const blob = new Blob([JSON.stringify(deck, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${deck.id}.json`; a.click();
+      URL.revokeObjectURL(url);
+      closeModal();
+      showToast(`Exported "${deck.name}"`);
+    }
+
+    function duplicateDeck(deckId) {
+      const deck = getDeck(deckId);
+      const copy = JSON.parse(JSON.stringify(deck));
+      copy.id = 'deck-' + Date.now();
+      copy.name = deck.name + ' (Copy)';
+      state.decks.unshift(copy);
+      closeModal();
+      showToast(`Duplicated "${deck.name}"`);
+      navigate('detail', copy.id);
+    }
+
+    function openResetConfirmDialog(deckId) {
+      openModal(`
+        <div class="glass-strong squircle-lg w-full max-w-[340px] p-5 space-y-4 screen-enter">
+          <h3 class="font-serif-editorial text-[26px]">Reset progress?</h3>
+          <p class="text-[14px] leading-relaxed" style="color: var(--text-secondary);">
+            All cards in this deck will return to New. This cannot be undone.
+          </p>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button onclick="closeModal()" class="glass min-h-[48px] rounded-full text-[14px] font-semibold tactile">Cancel</button>
+            <button onclick="confirmResetDeck('${deckId}')" class="min-h-[48px] rounded-full text-[14px] font-semibold text-white tactile" style="background: #C94612;">Reset progress</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmResetDeck(deckId) {
+      const deck = getDeck(deckId);
+      deck.cards.forEach(c => { c.status = 'new'; c.suspended = false; });
+      deck.lastStudied = 'Not studied yet';
+      closeModal();
+      showToast('Deck progress reset');
+      render();
+    }
+
+    // "+ Add card" Modal (with Save card + Save & add another)
+    function openAddCardModal() {
+      openModal(`
+        <div class="glass-strong squircle-lg w-full max-w-[360px] p-5 space-y-4 screen-enter">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif-editorial text-[26px]">Add card</h3>
+            <button onclick="closeModal()" aria-label="Close" class="tap-44 w-11 h-11 rounded-full flex items-center justify-center" style="background: var(--pill-active-bg);">✕</button>
+          </div>
+          <div id="add-card-inline-msg" class="hidden text-[12px] font-mono-num font-semibold px-3 py-1.5 rounded-xl" style="background: var(--pill-active-bg);"></div>
+          <input id="new-card-term" type="text" placeholder="Front (Term)" class="glass w-full rounded-2xl px-4 min-h-[48px] text-[14px] outline-none" />
+          <textarea id="new-card-def" rows="3" placeholder="Back (Definition)" class="glass w-full rounded-2xl px-4 py-3 text-[14px] outline-none resize-none"></textarea>
+          <div class="space-y-2">
+            <button onclick="saveNewCard(false)" class="w-full min-h-[48px] rounded-full text-[15px] font-semibold tactile" style="background: var(--cta-bg); color: var(--cta-text);">
+              Save card
+            </button>
+            <button onclick="saveNewCard(true)" class="glass w-full min-h-[48px] rounded-full text-[14px] font-semibold tactile">
+              Save & add another
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveNewCard(keepOpen) {
+      const termEl = document.getElementById('new-card-term');
+      const defEl = document.getElementById('new-card-def');
+      const term = termEl.value.trim();
+      const def = defEl.value.trim();
+      if (!term || !def) { showToast('Enter both front and back'); return; }
+
+      const deck = getDeck(state.activeDeckId);
+      deck.cards.push({ id: 'c-' + Date.now(), term, def, status: 'new', suspended: false });
+      render();
+
+      if (keepOpen) {
+        termEl.value = '';
+        defEl.value = '';
+        termEl.focus();
+        const msg = document.getElementById('add-card-inline-msg');
+        if (msg) {
+          msg.textContent = `Saved! Deck now has ${deck.cards.length} cards.`;
+          msg.classList.remove('hidden');
+        }
+      } else {
+        closeModal();
+        showToast('Card added');
+      }
+    }
+
+    // Quick Edit Card Modal (from Review)
+    function openEditCardModal(cardId) {
+      const deck = getDeck(state.activeDeckId);
+      const card = deck.cards.find(c => c.id === cardId);
+      if (!card) return;
+      openModal(`
+        <div class="glass-strong squircle-lg w-full max-w-[360px] p-5 space-y-4 screen-enter">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif-editorial text-[26px]">Edit card</h3>
+            <button onclick="closeModal()" aria-label="Close" class="tap-44 w-11 h-11 rounded-full flex items-center justify-center" style="background: var(--pill-active-bg);">✕</button>
+          </div>
+          <input id="edit-term" type="text" value="${card.term.replace(/"/g, '&quot;')}" class="glass w-full rounded-2xl px-4 min-h-[48px] text-[14px] outline-none" />
+          <textarea id="edit-def" rows="4" class="glass w-full rounded-2xl px-4 py-3 text-[14px] outline-none resize-none">${card.def}</textarea>
+          <button onclick="saveEditedCard('${card.id}')" class="w-full min-h-[48px] rounded-full text-[15px] font-semibold tactile" style="background: var(--cta-bg); color: var(--cta-text);">
+            Update card
+          </button>
+        </div>
+      `);
+    }
+
+    function saveEditedCard(cardId) {
+      const deck = getDeck(state.activeDeckId);
+      const card = deck.cards.find(c => c.id === cardId);
+      if (!card) return;
+      card.term = document.getElementById('edit-term').value.trim() || card.term;
+      card.def = document.getElementById('edit-def').value.trim() || card.def;
+      closeModal();
+      showToast('Card updated');
+      render();
+    }
+
+    /* ==========================================================================
+       MASTER RENDER, SCROLL COLLAPSE & KEYBOARD SUPPORT
+       ========================================================================== */
+    function render() {
+      const root = document.getElementById('app-root');
+      const stickyFooter = document.getElementById('sticky-footer');
+
+      if (state.screen === 'home') root.innerHTML = renderHome();
+      else if (state.screen === 'decks') root.innerHTML = renderDecks();
+      else if (state.screen === 'create') root.innerHTML = renderCreate();
+      else if (state.screen === 'detail') root.innerHTML = renderDetail();
+      else if (state.screen === 'study') root.innerHTML = renderStudy();
+      else if (state.screen === 'stats') root.innerHTML = renderStats();
+      else if (state.screen === 'settings') root.innerHTML = renderSettings();
+
+      // Sticky bottom Study button on Deck Detail
+      if (state.screen === 'detail') {
+        stickyFooter.classList.remove('hidden');
+        stickyFooter.innerHTML = renderDetailStickyFooter();
+      } else {
+        stickyFooter.classList.add('hidden');
+        stickyFooter.innerHTML = '';
+      }
+    }
+
+    // Subtle carousel condense on scroll in Deck Detail
+    document.getElementById('app-root').addEventListener('scroll', (e) => {
+      if (state.screen !== 'detail') return;
+      const wrap = document.getElementById('detail-carousel-wrap');
+      if (!wrap) return;
+      const condensed = e.target.scrollTop > 40;
+      wrap.style.transform = condensed ? 'scale(0.96)' : 'scale(1)';
+      wrap.style.opacity = condensed ? '0.88' : '1';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (state.screen !== 'study' || state.sessionComplete || !document.getElementById('modal-layer').classList.contains('hidden')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flipStudyCard();
+      } else if (e.code === 'ArrowRight' && !state.studyFlipped) {
+        stepStudy(1);
+      } else if (e.code === 'ArrowLeft' && !state.studyFlipped) {
+        stepStudy(-1);
+      }
+    });
+
+    window.addEventListener('resize', updateDockPill);
+
+    window.onload = () => {
+      setTheme('light');
+      render();
+      requestAnimationFrame(updateDockPill);
+    };
+  </script>
+</body>
+</html>
