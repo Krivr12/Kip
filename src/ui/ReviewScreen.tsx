@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Grade } from "ts-fsrs";
 import { suspendCard } from "../data/cards";
 import {
@@ -37,6 +37,17 @@ interface UndoStep {
 }
 
 type Mode = "normal" | "cram";
+
+/** A card change waiting to run: slide out, change the card, slide the next one in. */
+interface Move {
+  dir: "next" | "prev";
+  kind: "skip" | "back";
+  /** True when a swipe already moved the card with the finger, so there is no slide-out. */
+  fromSwipe: boolean;
+}
+
+/** Strong ease-out for every card transition. Starts fast, so the screen responds at once. */
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 /** One reversible step. Grades in normal mode are undone in the database; everything else restores a snapshot. */
 type HistoryEntry =
@@ -144,8 +155,20 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   const dragStart = useRef({ x: 0, y: 0 });
   const frame = useRef(0);
   const pendingTransform = useRef("");
+  /** Wraps the flip card. Slide transitions run on this element, so they never fight the drag transform on cardRef. */
+  const slideRef = useRef<HTMLDivElement>(null);
+  /** Card changes waiting to run. Taps are queued here so none are lost. */
+  const moves = useRef<Move[]>([]);
+  /** True from the first move until the queue is empty. */
+  const moving = useRef(false);
+  /** True while the incoming card is sliding in. A new move may cut that slide short. */
+  const sliding = useRef(false);
+  const slideTimer = useRef<number | undefined>(undefined);
+  /** The latest skip and back functions. Queued moves run these, so they never use a stale queue. */
+  const latestActions = useRef<Record<Move["kind"], () => void | Promise<void>>>({ skip: () => {}, back: () => {} });
 
   const current = queue[0];
+  latestActions.current = { skip, back };
 
   function clearHold() {
     window.clearTimeout(holdTimer.current);
@@ -224,21 +247,49 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     setFlipped((f) => !f);
   }
 
-  /** Slide the current card out, run the change, then slide the new card in from the other side. */
-  function navigate(dir: "next" | "prev", action: () => void | Promise<void>, fromSwipe = false) {
-    if (slide || busyRef.current) return;
-    const enter = async () => {
-      await action();
-      setSlide({ dir, phase: "in" });
-      window.setTimeout(() => setSlide(null), 240);
-    };
-    // A swipe has already moved the card with the finger, so it skips the slide-out.
-    if (fromSwipe) {
-      void enter();
+  /** Start the next queued move: slide the card out, run its change, then bring the next card in. */
+  function startMove() {
+    const move = moves.current.shift();
+    if (!move) {
+      moving.current = false;
+      setSlide(null);
       return;
     }
-    setSlide({ dir, phase: "out" });
-    window.setTimeout(() => void enter(), 160);
+    moving.current = true;
+    const land = async () => {
+      await latestActions.current[move.kind]();
+      slideIn(move.dir);
+    };
+    // A swipe has already moved the card with the finger, so it skips the slide-out.
+    if (move.fromSwipe) {
+      void land();
+      return;
+    }
+    setSlide({ dir: move.dir, phase: "out" });
+    slideTimer.current = window.setTimeout(() => void land(), 160);
+  }
+
+  /** Slide the incoming card in from the side it came from, then start the next queued move. */
+  function slideIn(dir: "next" | "prev") {
+    moving.current = true;
+    sliding.current = true;
+    setSlide({ dir, phase: "in" });
+    slideTimer.current = window.setTimeout(() => {
+      sliding.current = false;
+      startMove();
+    }, 240);
+  }
+
+  /** Queue a card change. A tap during an animation runs after it, or cuts the slide-in short. Nothing is dropped. */
+  function navigate(dir: "next" | "prev", kind: Move["kind"], fromSwipe = false) {
+    moves.current.push({ dir, kind, fromSwipe });
+    if (!moving.current) {
+      startMove();
+    } else if (sliding.current) {
+      window.clearTimeout(slideTimer.current);
+      sliding.current = false;
+      startMove();
+    }
   }
 
   function snapshot(): HistoryEntry {
@@ -262,6 +313,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     });
     setFlipped(false);
     shownAt.current = Date.now();
+    if (!moving.current) slideIn("next");
   }
 
   async function grade(rating: Grade) {
@@ -284,6 +336,8 @@ export function ReviewScreen({ deckId, onExit }: Props) {
       setQueue((q) => [...q.slice(1), ...(requeue ? [result.card] : [])]);
       setFlipped(false);
       shownAt.current = Date.now();
+      // The next card comes in from the right, the same way as a skip.
+      if (!moving.current) slideIn("next");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save that review. Try again.");
     } finally {
@@ -423,7 +477,35 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     return () => el.removeEventListener("touchmove", block);
   }, [screen]);
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      window.clearTimeout(slideTimer.current);
+    },
+    [],
+  );
+
+  // Drive the slide with transitions rather than keyframes. A transition retargets when the user taps again;
+  // a keyframe animation restarts from zero. The in-phase starts off-screen with no transition, then eases in.
+  useLayoutEffect(() => {
+    const el = slideRef.current;
+    if (!el || !slide) return;
+    const enterFrom = slide.dir === "next" ? 110 : -110;
+    if (slide.phase === "out") {
+      el.style.transition = `transform 160ms ${EASE_OUT}, opacity 160ms ${EASE_OUT}`;
+      el.style.transform = `translateX(${-enterFrom}%)`;
+      el.style.opacity = "0";
+    } else {
+      el.style.transition = "none";
+      el.style.transform = `translateX(${enterFrom}%)`;
+      el.style.opacity = "0";
+      // Reading offsetWidth forces the start position to apply before the transition is turned back on.
+      void el.offsetWidth;
+      el.style.transition = `transform 240ms ${EASE_OUT}, opacity 240ms ${EASE_OUT}`;
+      el.style.transform = "translateX(0)";
+      el.style.opacity = "1";
+    }
+  }, [slide]);
 
   // The cram overlay takes focus so keyboard and screen-reader users can dismiss it.
   useEffect(() => {
@@ -449,10 +531,10 @@ export function ReviewScreen({ deckId, onExit }: Props) {
         flip();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        if (history.length > 0) navigate("prev", back);
+        if (history.length > 0) navigate("prev", "back");
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        if (queue.length >= 2) navigate("next", skip);
+        if (queue.length >= 2) navigate("next", "skip");
       } else if (flipped && ["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
         void grade(Number(e.key) as Grade);
@@ -588,15 +670,16 @@ export function ReviewScreen({ deckId, onExit }: Props) {
       <main className="flex flex-1 flex-col gap-4 overflow-x-clip px-inset pb-6 pt-4">
         <div
           ref={cardRef}
-          className={`flex min-h-72 flex-1 ${slide ? `card-${slide.phase}-${slide.dir}` : ""}`}
+          className="flex min-h-72 flex-1"
           style={
             swipeActive || phase === "held"
               ? { transition: "none" }
               : phase === "released"
                 ? { opacity: 0, transition: "opacity 150ms linear" }
-                : { transition: "transform 200ms ease-out, opacity 150ms linear" }
+                : { transition: `transform 200ms ${EASE_OUT}, opacity 150ms linear` }
           }
         >
+          <div ref={slideRef} className="flex flex-1">
           <div
             onClick={() => {
               if (dragged.current) dragged.current = false;
@@ -605,7 +688,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
             onPointerDown={(e) => {
               dragged.current = false;
               swiping.current = false;
-              swipeStart.current = busy || slide ? null : { x: e.clientX, y: e.clientY };
+              swipeStart.current = busy ? null : { x: e.clientX, y: e.clientY };
               if (!flipped || busy || gradeMode === "buttons") return;
               const { clientX: x, clientY: y, pointerId, pointerType } = e;
               const el = e.currentTarget;
@@ -666,8 +749,8 @@ export function ReviewScreen({ deckId, onExit }: Props) {
                 dragged.current = true;
                 setSwipeActive(false);
                 resetCard();
-                if (dx <= -SWIPE_COMMIT_PX && queue.length >= 2) navigate("next", skip, true);
-                else if (dx >= SWIPE_COMMIT_PX && history.length > 0) navigate("prev", back, true);
+                if (dx <= -SWIPE_COMMIT_PX && queue.length >= 2) navigate("next", "skip", true);
+                else if (dx >= SWIPE_COMMIT_PX && history.length > 0) navigate("prev", "back", true);
                 return;
               }
               if (!pickedUp.current) return;
@@ -728,6 +811,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               </div>
             </div>
           </div>
+          </div>
         </div>
 
         {flipped && gradeMode === "buttons" ? (
@@ -766,8 +850,8 @@ export function ReviewScreen({ deckId, onExit }: Props) {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => navigate("prev", back)}
-            disabled={busy || !!slide || history.length === 0}
+            onClick={() => navigate("prev", "back")}
+            disabled={busy || history.length === 0}
             aria-label={backLabel}
             className="flex min-h-11 w-12 shrink-0 items-center justify-center rounded-row bg-surface-secondary text-icon-primary disabled:text-text-tertiary"
           >
@@ -791,8 +875,8 @@ export function ReviewScreen({ deckId, onExit }: Props) {
           </button>
           <button
             type="button"
-            onClick={() => navigate("next", skip)}
-            disabled={busy || !!slide || queue.length < 2}
+            onClick={() => navigate("next", "skip")}
+            disabled={busy || queue.length < 2}
             aria-label="Next card"
             className="flex min-h-11 w-12 shrink-0 items-center justify-center rounded-row bg-surface-secondary text-icon-primary disabled:text-text-tertiary"
           >
