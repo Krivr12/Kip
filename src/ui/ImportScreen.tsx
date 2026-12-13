@@ -106,6 +106,19 @@ export function ImportScreen({ onBack, onCreated }: Props) {
       </header>
 
       <main className="flex-1 space-y-5 px-inset pt-4 pb-dock">
+        <div>
+          <label htmlFor="deck-name" className="text-body-sm font-semibold text-text-secondary">
+            Deck name
+          </label>
+          <input
+            id="deck-name"
+            value={name}
+            onChange={(e) => setName(e.target.value.slice(0, 200))}
+            placeholder="e.g. Biology chapter 3"
+            className={`mt-2 ${textField}`}
+          />
+        </div>
+
         <div className="rounded-feature border-2 border-dashed border-field-edge bg-surface p-4 shadow-card">
           <div className="flex items-center gap-2">
             <FileTextIcon className="size-4 text-icon-secondary" />
@@ -241,19 +254,6 @@ export function ImportScreen({ onBack, onCreated }: Props) {
             )}
           </section>
         )}
-
-        <div>
-          <label htmlFor="deck-name" className="text-body-sm font-semibold text-text-secondary">
-            Deck name
-          </label>
-          <input
-            id="deck-name"
-            value={name}
-            onChange={(e) => setName(e.target.value.slice(0, 200))}
-            placeholder="e.g. Biology chapter 3"
-            className={`mt-2 ${textField}`}
-          />
-        </div>
 
         {error && (
           <p role="alert" className="text-body-sm text-orange">

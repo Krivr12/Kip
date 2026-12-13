@@ -68,5 +68,7 @@ Read this file at the start of every session and follow it on every prompt. It a
 
 ### 7. Token efficiency
 - Keep token use low. Read only the lines you need, and use grep or line ranges for large files.
-- When editing a file, change only the affected part with a targeted edit. Do not rewrite the whole file.
+- When editing a file, change only the affected part with a targeted edit. Do not rewrite the whole file, whether editing or adding something.
+- Only edit the files the request needs.
+- For small, clear UI changes, make the change and stop: no screenshots, no verification runs, and a short report, unless the user asks for them.
 - For [WORKLOG.md](./WORKLOG.md), only append new entries with `fs_append`. Never read or rewrite the whole file to add one.
