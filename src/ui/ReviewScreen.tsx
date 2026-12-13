@@ -3,14 +3,17 @@ import type { Grade } from "ts-fsrs";
 import { suspendCard } from "../data/cards";
 import {
   buildCramQueue,
+  buildPracticeQueue,
   buildQueue,
   CRAM_WEAK_RUN,
   cramHint,
   cramOutcome,
+  endlessOffset,
   formatInterval,
   getReviewLimits,
   gradeCard,
   LEARNING_WINDOW_MS,
+  practiceHint,
   previewIntervals,
   type ReviewLimits,
   undoReview,
@@ -20,10 +23,13 @@ import { BackButton } from "./BackButton";
 import { CardSheet } from "./CardSheet";
 import { primaryButton, secondaryButton } from "./buttons";
 import { getGradeMode } from "./gradeMode";
-import { BoltIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
+import { BoltIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
+import { modeLabel, type StudyMode } from "./studyModes";
 
 interface Props {
   deckId: string;
+  /** Spaced review saves to FSRS. One pass and Endless are practice and never touch the schedule. */
+  mode: StudyMode;
   onExit: () => void;
 }
 
@@ -64,11 +70,12 @@ type HistoryEntry =
 /** How long the CRAM MODE ACTIVATED overlay stays up before it dismisses itself. */
 const CRAM_INTRO_MS = 2600;
 
-const GRADES: { rating: Grade; label: string }[] = [
-  { rating: 1, label: "Again" },
-  { rating: 2, label: "Hard" },
-  { rating: 3, label: "Good" },
-  { rating: 4, label: "Easy" },
+/** Grade buttons (agent-docs/DESIGN.md §7 Review): Again outlined orange, Hard neutral, Good solid CTA, Easy outlined. */
+const GRADES: { rating: Grade; label: string; style: string }[] = [
+  { rating: 1, label: "Again", style: "border-[1.5px] border-orange bg-orange-soft text-orange" },
+  { rating: 2, label: "Hard", style: "bg-hard text-hard-text" },
+  { rating: 3, label: "Good", style: "bg-action-primary text-action-primary-text shadow-card" },
+  { rating: 4, label: "Easy", style: "border-[1.5px] border-text-primary text-text-primary" },
 ];
 
 /** Screen quadrants shown while dragging a card. Left = miss, right = recalled; top = Again/Easy, bottom = Hard/Good. */
@@ -99,8 +106,6 @@ function quadrantAt(x: number, y: number): Grade {
   return right ? 4 : 1;
 }
 
-const assetUrl = (name: string) => `${import.meta.env.BASE_URL}${name}`;
-
 function formatDuration(ms: number): string {
   const total = Math.round(ms / 1000);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
@@ -112,7 +117,11 @@ function formatDuration(ms: number): string {
  * moving straight away scrolls a long answer instead.
  * Keys: Space flips, 1–4 grade.
  */
-export function ReviewScreen({ deckId, onExit }: Props) {
+export function ReviewScreen({ deckId, mode: initialStudy, onExit }: Props) {
+  /** Which study mode runs. Starts from the prop; an empty spaced session can switch to One pass. */
+  const [study, setStudy] = useState<StudyMode>(initialStudy);
+  const practice = study !== "spaced";
+  const [deckName, setDeckName] = useState("");
   const [screen, setScreen] = useState<Screen>("loading");
   const [limits, setLimits] = useState<ReviewLimits | null>(null);
   const [queue, setQueue] = useState<Card[]>([]);
@@ -213,9 +222,13 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     let cancelled = false;
     (async () => {
       try {
-        const lim = await getReviewLimits();
-        const due = await buildQueue(deckId, lim, Date.now());
+        const [lim, deck] = await Promise.all([getReviewLimits(), db.decks.get(deckId)]);
+        const due =
+          initialStudy === "spaced"
+            ? await buildQueue(deckId, lim, Date.now())
+            : await buildPracticeQueue(deckId, initialStudy === "endless" ? "shuffle" : "deck");
         if (cancelled) return;
+        setDeckName(deck?.name ?? "");
         setLimits(lim);
         startedAt.current = Date.now();
         shownAt.current = Date.now();
@@ -231,7 +244,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [deckId]);
+  }, [deckId, initialStudy]);
 
   // Finish when the queue runs out. Undo can bring the screen back to "review".
   useEffect(() => {
@@ -316,7 +329,33 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     if (!moving.current) slideIn("next");
   }
 
+  /** One pass and Endless answers only reorder this session. They never touch the schedule or the review log. */
+  function practiceGrade(rating: Grade) {
+    if (!current) return;
+    setHistory((h) => [...h, snapshot()]);
+    setReviewed((n) => n + 1);
+    if (rating === 1) setAgain((n) => n + 1);
+    if (study === "onepass") {
+      setCompleted((n) => n + 1);
+      setQueue((q) => q.slice(1));
+    } else {
+      // Endless never runs out: every card goes back into the loop, missed ones sooner.
+      setQueue((q) => {
+        const rest = q.slice(1);
+        const at = endlessOffset(rating, rest.length);
+        return [...rest.slice(0, at), q[0], ...rest.slice(at)];
+      });
+    }
+    setFlipped(false);
+    shownAt.current = Date.now();
+    if (!moving.current) slideIn("next");
+  }
+
   async function grade(rating: Grade) {
+    if (practice) {
+      if (flipped && !busyRef.current) practiceGrade(rating);
+      return;
+    }
     if (mode === "cram") {
       if (flipped && !busyRef.current) cramGrade(rating);
       return;
@@ -428,6 +467,40 @@ export function ReviewScreen({ deckId, onExit }: Props) {
     } finally {
       endBusy();
     }
+  }
+
+  /** Switch to a practice mode (from an empty spaced session) or run the current one again. */
+  async function startStudy(next: StudyMode) {
+    if (!limits || !beginBusy()) return;
+    setError("");
+    try {
+      const cards =
+        next === "spaced"
+          ? await buildQueue(deckId, limits, Date.now())
+          : await buildPracticeQueue(deckId, next === "endless" ? "shuffle" : "deck");
+      setStudy(next);
+      resetSession("normal", cards);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start the session.");
+    } finally {
+      endBusy();
+    }
+  }
+
+  /** "Study again" on the summary: the same mode, fresh queue. */
+  function studyAgain() {
+    if (mode === "cram") void startCram();
+    else void startStudy(study);
+  }
+
+  /** Close: Endless has no end of its own, so closing after some answers shows the summary first. */
+  function close() {
+    if (screen === "review" && study === "endless" && reviewed > 0) {
+      setElapsedMs(Date.now() - startedAt.current);
+      setScreen("done");
+      return;
+    }
+    onExit();
   }
 
   async function suspend() {
@@ -547,52 +620,69 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   const total = completed + queue.length;
   const progress = total === 0 ? 100 : Math.round((completed / total) * 100);
   const position = Math.min(completed + 1, total);
+  const cram = mode === "cram";
+  const subtitle = cram ? "Not saved to schedule" : practice ? `${modeLabel(study)} · not saved` : modeLabel(study);
 
   const header = (
     <header className="pt-safe px-inset">
       {(screen === "loading" || screen === "review") && (
-        <h1 className="sr-only">{mode === "cram" ? "Cram review" : "Review"}</h1>
+        <h1 className="sr-only">{cram ? "Cram review" : modeLabel(study)}</h1>
       )}
-      <div className="flex items-center justify-between py-2">
-        <BackButton onClick={onExit} label="Exit review" icon="close" />
+      <div className="flex items-center justify-between py-1">
+        <BackButton onClick={close} label={study === "endless" && reviewed > 0 ? "Finish session" : "Exit review"} icon="close" />
         {screen === "review" && (
           <>
-            <div className="text-center">
-              <p className="text-body font-semibold tabular-nums">
-                <span aria-hidden="true">
-                  {position} / {total}
-                </span>
-                <span className="sr-only">
-                  Card {position} of {total}
-                </span>
+            <div className="min-w-0 text-center">
+              <p className="num text-body font-semibold">
+                {study === "endless" ? (
+                  <span>{reviewed.toLocaleString()} seen</span>
+                ) : (
+                  <>
+                    <span aria-hidden="true">
+                      {position} / {total}
+                    </span>
+                    <span className="sr-only">
+                      Card {position} of {total}
+                    </span>
+                  </>
+                )}
               </p>
-              {mode === "cram" && <p className="text-caption font-semibold uppercase text-text-secondary">Cram mode</p>}
+              <p className={`mt-0.5 truncate text-label font-medium ${cram ? "text-orange" : "text-text-secondary"}`}>
+                {subtitle}
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void (mode === "cram" ? exitCram() : startCram())}
-              disabled={busy}
-              aria-pressed={mode === "cram"}
-              aria-label={mode === "cram" ? "Leave cram mode" : "Start cram mode"}
-              className={`-mr-3 flex size-11 shrink-0 items-center justify-center rounded-pill disabled:opacity-50 ${
-                mode === "cram" ? "bg-action-primary text-action-primary-text" : "text-icon-primary"
-              }`}
-            >
-              <BoltIcon />
-            </button>
+            {practice ? (
+              <span aria-hidden="true" className="size-11 shrink-0" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => void (cram ? exitCram() : startCram())}
+                disabled={busy}
+                aria-pressed={cram}
+                aria-label={cram ? "Leave cram mode" : "Start cram mode"}
+                className={`tactile flex size-11 shrink-0 items-center justify-center rounded-pill disabled:opacity-45 ${
+                  cram ? "bg-orange-dot text-on-orange shadow-floating" : "glass text-icon-primary"
+                }`}
+              >
+                <BoltIcon className="size-[18px]" />
+              </button>
+            )}
           </>
         )}
       </div>
-      {screen === "review" && (
+      {screen === "review" && study !== "endless" && (
         <div
           role="progressbar"
           aria-label="Session progress"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={progress}
-          className="h-1.5 overflow-hidden rounded-pill bg-progress-track"
+          className="mt-3 h-1.5 overflow-hidden rounded-pill bg-pill"
         >
-          <div className="h-full rounded-pill bg-progress-fill" style={{ width: `${progress}%` }} />
+          <div
+            className={`h-full rounded-pill transition-[width] duration-500 ease-spring ${cram ? "bg-orange-dot" : "bg-progress-fill"}`}
+            style={{ width: `${progress}%` }}
+          />
         </div>
       )}
     </header>
@@ -600,7 +690,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
 
   if (screen === "loading") {
     return (
-      <div className="flex min-h-dvh flex-col bg-background">
+      <div className="flex min-h-dvh flex-col">
         {header}
         {error && <p className="px-inset text-body-sm text-text-secondary">{error}</p>}
       </div>
@@ -609,47 +699,67 @@ export function ReviewScreen({ deckId, onExit }: Props) {
 
   if (screen === "empty" || screen === "done") {
     const isDone = screen === "done";
+    const summaryLabel = cram ? "Cram session" : modeLabel(study);
     return (
-      <div className="flex min-h-dvh flex-col bg-background">
+      <div className="screen-enter flex min-h-dvh flex-col">
         {header}
-        <main className="flex flex-1 flex-col items-center justify-center gap-4 px-inset pb-6 text-center">
-          <img src={assetUrl("kip-sleeping.png")} alt="" width={480} height={480} decoding="async" className="size-44" />
-          <h1 className="text-h2 font-bold">
-            {isDone ? (mode === "cram" ? "Cram complete" : "Session complete") : "Nothing due right now"}
-          </h1>
-          {isDone ? (
-            <>
-              <dl className="grid w-full grid-cols-3 gap-2 rounded-card bg-surface p-4 shadow-card">
-                <Stat label="Reviewed" value={reviewed.toLocaleString()} />
-                <Stat label="Time" value={formatDuration(elapsedMs)} />
-                <Stat
-                  label="Accuracy"
-                  value={reviewed === 0 ? "–" : `${Math.round(((reviewed - again) / reviewed) * 100)}%`}
-                />
-              </dl>
+        <main className="flex flex-1 flex-col justify-center px-inset pb-10">
+          <div className="glass-strong space-y-6 rounded-feature p-6 text-center">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-pill bg-action-primary text-action-primary-text">
+              <CheckIcon className="size-6" />
+            </span>
+            <div>
+              <p className="num text-label font-medium uppercase tracking-wider text-text-secondary">{summaryLabel}</p>
+              <h1 className="mt-1 font-serif text-title">
+                {isDone ? (cram ? "Cram complete" : "Session complete") : "Nothing due right now"}
+              </h1>
+              {deckName && <p className="mt-1 text-body text-text-secondary">{deckName}</p>}
+            </div>
+            {isDone ? (
+              <>
+                <dl className="grid grid-cols-3 gap-2.5">
+                  <Stat label="Reviewed" value={reviewed.toLocaleString()} />
+                  <Stat
+                    label="Accuracy"
+                    value={reviewed === 0 ? "–" : `${Math.round(((reviewed - again) / reviewed) * 100)}%`}
+                  />
+                  <Stat label="Time" value={formatDuration(elapsedMs)} />
+                </dl>
+                {(cram || practice) && (
+                  <p className="text-body-sm text-text-secondary">Your review schedule was not changed.</p>
+                )}
+              </>
+            ) : (
               <p className="text-body text-text-secondary">
-                {mode === "cram"
-                  ? "Your review schedule was not changed. Come back when cards are due."
-                  : "Kip is sleeping. Sleep helps your memory settle."}
+                New and due cards show up here when they're ready. You can still practice every card now.
               </p>
-            </>
-          ) : (
-            <p className="text-body text-text-secondary">New and due cards in this deck will show up here later.</p>
-          )}
-          {history.length > 0 && isDone && (
-            <button type="button" onClick={() => void back()} disabled={busy} className={secondaryButton}>
-              Go back one step
-            </button>
-          )}
-          {mode === "normal" && (
-            <button type="button" onClick={() => void startCram()} disabled={busy} className={secondaryButton}>
-              Cram this deck
-            </button>
-          )}
-          <button type="button" onClick={onExit} className={`${primaryButton} max-w-sm`}>
-            Back to deck
-          </button>
-          {error && <p className="text-body-sm text-text-secondary">{error}</p>}
+            )}
+            <div className="space-y-2.5">
+              {isDone ? (
+                <button type="button" onClick={studyAgain} disabled={busy} className={primaryButton}>
+                  Study again
+                </button>
+              ) : (
+                <button type="button" onClick={() => void startStudy("onepass")} disabled={busy} className={primaryButton}>
+                  {modeLabel("onepass")} through every card
+                </button>
+              )}
+              <button type="button" onClick={onExit} className={secondaryButton}>
+                Back to deck
+              </button>
+              {history.length > 0 && isDone && study !== "endless" && (
+                <button
+                  type="button"
+                  onClick={() => void back()}
+                  disabled={busy}
+                  className="tactile min-h-11 w-full text-body-sm font-semibold text-text-secondary"
+                >
+                  Go back one step
+                </button>
+              )}
+            </div>
+            {error && <p className="text-body-sm text-orange">{error}</p>}
+          </div>
         </main>
       </div>
     );
@@ -660,17 +770,32 @@ export function ReviewScreen({ deckId, onExit }: Props) {
   const preview = previewIntervals(current, limits.retention, Date.now());
   /** Sub-label for a grade: the next interval, or in cram mode where the card goes in this session. */
   const hint = (rating: Grade) =>
-    mode === "cram" ? cramHint(rating, streaks.current.get(current.id) ?? 0) : formatInterval(preview[rating]);
+    practice
+      ? practiceHint(study as "onepass" | "endless", rating, queue.length - 1)
+      : mode === "cram"
+        ? cramHint(rating, streaks.current.get(current.id) ?? 0)
+        : formatInterval(preview[rating]);
+  /** Screen-reader text for a grade's sub-label. */
+  const hintSpoken = (rating: Grade) => (practice || mode === "cram" ? hint(rating) : `next review in ${hint(rating)}`);
   const lastEntry = history[history.length - 1];
   const backLabel = lastEntry?.kind === "grade" ? "Undo last review" : "Previous card";
+  const nextCard = queue[1];
+  const showGradeButtons = flipped && gradeMode === "buttons";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col">
       {header}
-      <main className="flex flex-1 flex-col gap-4 overflow-x-clip px-inset pb-6 pt-4">
+      <main className="flex flex-1 flex-col gap-5 overflow-x-clip px-inset pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
+        <div className="relative flex min-h-80 flex-1">
+        {nextCard && nextCard.id !== current.id && (
+          <div
+            aria-hidden="true"
+            className="stack-peek glass pointer-events-none absolute inset-0 rounded-[30px]"
+          />
+        )}
         <div
           ref={cardRef}
-          className="flex min-h-72 flex-1"
+          className="relative z-10 flex flex-1"
           style={
             swipeActive || phase === "held"
               ? { transition: "none" }
@@ -795,38 +920,42 @@ export function ReviewScreen({ deckId, onExit }: Props) {
             <div key={`${current.id}:${reviewed}:${completed}`} className="flip-inner w-full" data-flipped={flipped}>
               <div
                 aria-hidden={flipped}
-                className="flip-face absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
+                className="flip-face glass-strong absolute inset-0 flex flex-col overflow-y-auto rounded-[30px] px-6 py-6 text-center"
               >
-                <p className="m-auto whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
+                {deckName && <p className="num truncate text-label font-medium text-text-secondary">{deckName}</p>}
+                <p className="m-auto whitespace-pre-wrap break-words py-4 font-serif text-card">{current.front}</p>
+                <p className="num text-label font-medium uppercase tracking-wider text-text-secondary">Tap to flip</p>
               </div>
               <div
                 aria-hidden={!flipped}
-                className="flip-face flip-face-back absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
+                className="flip-face flip-face-back glass-strong absolute inset-0 flex overflow-y-auto rounded-[30px] px-6 py-6 text-center"
               >
                 <div className="m-auto flex w-full flex-col items-center">
-                  <p className="whitespace-pre-wrap break-words text-h3 font-semibold">{current.front}</p>
-                  <hr className="my-6 w-full border-divider-subtle" />
-                  <p className="whitespace-pre-wrap break-words text-body text-text-secondary">{current.back}</p>
+                  <p className="num whitespace-pre-wrap break-words text-label font-semibold text-text-secondary">
+                    {current.front}
+                  </p>
+                  <p className="mt-4 whitespace-pre-wrap break-words px-2 text-[1.0625rem] leading-relaxed">{current.back}</p>
                 </div>
               </div>
             </div>
           </div>
           </div>
         </div>
+        </div>
 
-        {flipped && gradeMode === "buttons" ? (
+        {showGradeButtons ? (
           <div role="group" aria-label="Grade this card" className="grid grid-cols-4 gap-2">
-            {GRADES.map(({ rating, label }) => (
+            {GRADES.map(({ rating, label, style }) => (
               <button
                 key={rating}
                 type="button"
                 onClick={() => void grade(rating)}
                 disabled={busy}
-                aria-label={`${label}, ${mode === "cram" ? hint(rating) : `next review in ${hint(rating)}`}`}
-                className="flex min-h-14 flex-col items-center justify-center rounded-row bg-surface-secondary px-1 disabled:opacity-50"
+                aria-label={`${label}, ${hintSpoken(rating)}`}
+                className={`tactile flex h-15 flex-col items-center justify-center rounded-tile px-1 disabled:opacity-45 ${style}`}
               >
-                <span className="text-body-sm font-semibold">{label}</span>
-                <span aria-hidden="true" className="text-caption text-text-secondary">
+                <span className="text-body-sm font-semibold leading-tight">{label}</span>
+                <span aria-hidden="true" className="num mt-0.5 truncate text-label leading-tight">
                   {hint(rating)}
                 </span>
               </button>
@@ -839,51 +968,55 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               <div role="group" aria-label="Grade this card" className="sr-only">
                 {GRADES.map(({ rating, label }) => (
                   <button key={rating} type="button" onClick={() => void grade(rating)} disabled={busy}>
-                    {label}, {mode === "cram" ? hint(rating) : `next review in ${hint(rating)}`}
+                    {label}, {hintSpoken(rating)}
                   </button>
                 ))}
               </div>
             )}
+            {flipped && (
+              <p aria-hidden="true" className="-my-1 text-center text-label text-text-secondary">
+                Hold the card and drag it to a corner to grade it
+              </p>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate("prev", "back")}
+                disabled={busy || history.length === 0}
+                aria-label={backLabel}
+                className="tactile glass flex size-12 shrink-0 items-center justify-center rounded-pill text-icon-primary disabled:opacity-45"
+              >
+                <ChevronLeftIcon className="size-[18px]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                disabled={busy}
+                className="tactile glass flex min-h-12 flex-1 items-center justify-center rounded-pill text-body-sm font-semibold disabled:opacity-45"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={suspend}
+                disabled={busy}
+                className="tactile glass flex min-h-12 flex-1 items-center justify-center rounded-pill text-body-sm font-semibold disabled:opacity-45"
+              >
+                Suspend
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("next", "skip")}
+                disabled={busy || queue.length < 2}
+                aria-label="Next card"
+                className="tactile glass flex size-12 shrink-0 items-center justify-center rounded-pill text-icon-primary disabled:opacity-45"
+              >
+                <ChevronRightIcon className="size-[18px]" />
+              </button>
+            </div>
           </>
         )}
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => navigate("prev", "back")}
-            disabled={busy || history.length === 0}
-            aria-label={backLabel}
-            className="flex min-h-11 w-12 shrink-0 items-center justify-center rounded-row bg-surface-secondary text-icon-primary disabled:text-text-tertiary"
-          >
-            <ChevronLeftIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            disabled={busy}
-            className="flex min-h-11 flex-1 items-center justify-center rounded-row bg-surface-secondary text-body-sm font-semibold disabled:opacity-50"
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={suspend}
-            disabled={busy}
-            className="flex min-h-11 flex-1 items-center justify-center rounded-row bg-surface-secondary text-body-sm font-semibold disabled:opacity-50"
-          >
-            Suspend
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("next", "skip")}
-            disabled={busy || queue.length < 2}
-            aria-label="Next card"
-            className="flex min-h-11 w-12 shrink-0 items-center justify-center rounded-row bg-surface-secondary text-icon-primary disabled:text-text-tertiary"
-          >
-            <ChevronRightIcon />
-          </button>
-        </div>
-        {error && <p role="alert" className="text-body-sm text-text-secondary">{error}</p>}
+        {error && <p role="alert" className="text-body-sm text-orange">{error}</p>}
       </main>
 
       {/* Quadrant overlay: faint until the card is dragged over a quadrant. Sits above the card, ignores touches. */}
@@ -903,7 +1036,7 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               }`}
             >
               <p
-                className={`text-center text-quadrant font-extrabold uppercase italic ${
+                className={`text-center font-serif text-quadrant italic ${
                   active ? "text-text-primary" : "text-text-tertiary"
                 }`}
               >
@@ -928,16 +1061,20 @@ export function ReviewScreen({ deckId, onExit }: Props) {
               setCramIntro(false);
             }
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-action-primary text-action-primary-text outline-none"
+          className="glass-hero fixed inset-0 z-50 flex items-center justify-center overflow-hidden rounded-none border-0 outline-none"
         >
           <div className="flex max-w-120 flex-col items-center gap-6 px-inset text-center">
-            <BoltIcon className="cram-bolt size-32" />
-            <h2 className="cram-title text-h1 font-bold uppercase">Cram mode activated</h2>
-            <p className="cram-copy max-w-xs text-body opacity-80">
+            <span className="cram-bolt flex size-28 items-center justify-center rounded-pill bg-orange-dot text-white">
+              <BoltIcon className="size-14" />
+            </span>
+            <h2 className="cram-title font-serif text-title">
+              Cram mode <em className="italic">on</em>
+            </h2>
+            <p className="cram-copy max-w-xs text-body text-hero-subtext">
               Every card in this deck will appear, weakest first. Easy cards are mixed in after every {CRAM_WEAK_RUN}{" "}
               harder ones. Your review schedule won't change.
             </p>
-            <p className="cram-copy text-caption">Tap to start</p>
+            <p className="cram-copy num text-label uppercase tracking-wider text-hero-subtext">Tap to start</p>
           </div>
         </div>
       )}
@@ -956,9 +1093,9 @@ export function ReviewScreen({ deckId, onExit }: Props) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-caption text-text-secondary">{label}</dt>
-      <dd className="text-h3 font-semibold tabular-nums">{value}</dd>
+    <div className="flex min-w-0 flex-col-reverse rounded-row bg-surface-secondary px-2 py-3">
+      <dt className="mt-0.5 text-label font-medium text-text-secondary">{label}</dt>
+      <dd className="num text-h2 font-semibold">{value}</dd>
     </div>
   );
 }

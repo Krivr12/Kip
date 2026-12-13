@@ -1,5 +1,5 @@
 import { db, newId, type Deck } from "../db/db";
-import { buildCard, MAX_CARD_CHARS } from "./cards";
+import { buildCard, MAX_CARD_CHARS, newCardSchedule } from "./cards";
 import { requestPersistentStorage } from "./storage";
 
 const MAX_DECK_NAME = 200;
@@ -37,11 +37,46 @@ export async function renameDeck(deckId: string, name: string): Promise<void> {
   if (updated === 0) throw new Error("This deck no longer exists.");
 }
 
-/** Delete a deck with its cards and review history, in one transaction. */
+/** Delete a deck with its cards and review history, in one transaction. Exams linked to it stay, unlinked. */
 export async function deleteDeck(deckId: string): Promise<void> {
-  await db.transaction("rw", db.decks, db.cards, db.reviewLogs, async () => {
+  await db.transaction("rw", [db.decks, db.cards, db.reviewLogs, db.exams], async () => {
     await db.reviewLogs.where("deckId").equals(deckId).delete();
     await db.cards.where("deckId").equals(deckId).delete();
     await db.decks.delete(deckId);
+    await db.exams.where("deckId").equals(deckId).modify((e) => {
+      delete e.deckId;
+    });
+  });
+}
+
+/** Copy a deck's cards into a new deck named "<name> (copy)". The copies start as new cards. */
+export async function duplicateDeck(deckId: string): Promise<Deck> {
+  const source = await db.decks.get(deckId);
+  if (!source) throw new Error("This deck no longer exists.");
+  const cards = (await db.cards.where("deckId").equals(deckId).toArray()).sort((a, b) => a.createdAt - b.createdAt);
+  const name = `${source.name} (copy)`.slice(0, MAX_DECK_NAME);
+  return createDeck(
+    name,
+    cards.filter((c) => c.front && c.back).map((c) => ({ front: c.front, back: c.back })),
+  );
+}
+
+/**
+ * Send every card in the deck back to New. Card text, suspensions and review history are kept,
+ * so stats stay truthful; only the schedule starts over.
+ */
+export async function resetDeckProgress(deckId: string): Promise<void> {
+  const now = Date.now();
+  await db.transaction("rw", db.decks, db.cards, async () => {
+    if (!(await db.decks.get(deckId))) throw new Error("This deck no longer exists.");
+    await db.cards
+      .where("deckId")
+      .equals(deckId)
+      .modify((c) => {
+        const fresh = newCardSchedule(now);
+        Object.assign(c, fresh, { updatedAt: now });
+        delete c.lastReview;
+      });
+    await db.decks.update(deckId, { updatedAt: now });
   });
 }

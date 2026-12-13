@@ -8,10 +8,15 @@ import { ImportScreen } from "./ui/ImportScreen";
 import { ReviewScreen } from "./ui/ReviewScreen";
 import { SettingsScreen } from "./ui/SettingsScreen";
 import { StatsScreen } from "./ui/StatsScreen";
+import type { StudyMode } from "./ui/studyModes";
 import { TabBar, type Tab } from "./ui/TabBar";
+import { primaryButton } from "./ui/buttons";
 
-/** A full-screen flow opened over a tab. Going back returns to that tab. */
-type Overlay = { name: "import" } | { name: "deck"; deckId: string } | { name: "review"; deckId: string };
+/** A full-screen flow opened over a tab. Going back returns to that tab. The dock is hidden while one is open. */
+type Overlay =
+  | { name: "import" }
+  | { name: "deck"; deckId: string }
+  | { name: "review"; deckId: string; mode: StudyMode };
 
 const TAB_TITLES: Record<Tab, string> = { home: "Kip", decks: "Decks", exams: "Exams", stats: "Stats", settings: "Settings" };
 
@@ -37,6 +42,7 @@ export function App() {
   const firstRender = useRef(true);
   useEffect(() => {
     document.title = screenTitle(tab, overlay);
+    window.scrollTo(0, 0);
     if (firstRender.current) {
       firstRender.current = false;
       return;
@@ -50,48 +56,60 @@ export function App() {
 
   const close = () => setOverlay(null);
   const openDeck = (deckId: string) => setOverlay({ name: "deck", deckId });
-  const openReview = (deckId: string) => setOverlay({ name: "review", deckId });
+  const openReview = (deckId: string, mode: StudyMode = "spaced") => setOverlay({ name: "review", deckId, mode });
   const openImport = () => setOverlay({ name: "import" });
 
   if (overlay?.name === "import") {
-    return <ImportScreen onBack={close} onCreated={openReview} />;
+    return <ImportScreen onBack={close} onCreated={(deckId) => openReview(deckId)} />;
   }
   if (overlay?.name === "deck") {
-    return <DeckScreen deckId={overlay.deckId} onBack={close} onStudy={() => openReview(overlay.deckId)} />;
+    return (
+      <DeckScreen
+        key={overlay.deckId}
+        deckId={overlay.deckId}
+        onBack={close}
+        onStudy={(mode) => openReview(overlay.deckId, mode)}
+        onOpenDeck={openDeck}
+      />
+    );
   }
   if (overlay?.name === "review") {
-    return <ReviewScreen deckId={overlay.deckId} onExit={() => openDeck(overlay.deckId)} />;
+    return (
+      <ReviewScreen
+        key={`${overlay.deckId}:${overlay.mode}`}
+        deckId={overlay.deckId}
+        mode={overlay.mode}
+        onExit={() => openDeck(overlay.deckId)}
+      />
+    );
   }
 
-  // The Decks tab is a fixed shell: only its list scrolls, so the title, search, and navbar stay in place.
-  const fixedShell = tab === "decks";
+  // Settings is a full-focus screen: no dock (agent-docs/DESIGN.md §5).
+  const showDock = tab !== "settings";
 
   return (
-    <div className={`flex flex-col bg-background ${fixedShell ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
+    <div className="flex min-h-dvh flex-col">
       {tab === "home" && (
         <HomeScreen
           onReview={openReview}
-          onOpenExams={() => setTab("exams")}
+          onOpenDeck={openDeck}
+          onOpenDecks={() => setTab("decks")}
+          onImport={openImport}
           onOpenSettings={() => setTab("settings")}
         />
       )}
       {tab === "decks" && <DecksScreen onImport={openImport} onOpenDeck={openDeck} />}
-      {tab === "exams" && <ExamsScreen />}
+      {tab === "exams" && <ExamsScreen onOpenDeck={openDeck} />}
       {tab === "stats" && <StatsScreen />}
-      {tab === "settings" && <SettingsScreen />}
-
+      {tab === "settings" && <SettingsScreen onBack={() => setTab("home")} />}
       {needRefresh && (
-        <div className="px-inset pb-4">
-          <button
-            type="button"
-            onClick={() => updateServiceWorker(true)}
-            className="min-h-12 rounded-pill bg-action-primary px-5 text-body font-semibold text-action-primary-text"
-          >
+        <div className="fixed inset-x-0 top-0 z-40 mx-auto max-w-120 px-inset pt-safe">
+          <button type="button" onClick={() => updateServiceWorker(true)} className={primaryButton}>
             Update available. Tap to refresh
           </button>
         </div>
       )}
-      <TabBar active={tab} onSelect={setTab} onImport={openImport} />
+      {showDock && <TabBar active={tab} onSelect={setTab} onImport={openImport} />}
     </div>
   );
 }

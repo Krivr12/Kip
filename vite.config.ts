@@ -20,8 +20,8 @@ export default defineConfig({
         scope: "./",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#F2F2F2",
-        theme_color: "#F2F2F2",
+        background_color: "#F3F5F9",
+        theme_color: "#F3F5F9",
         icons: [
           { src: "pwa-192.png", sizes: "192x192", type: "image/png" },
           { src: "pwa-512.png", sizes: "512x512", type: "image/png" },

@@ -11,6 +11,8 @@ A clean, minimalist, local-first flashcard interface inspired by **Apple Liquid 
 - **Theme** keeps three choices: *Light*, *Dark*, *System*. "Dark glass" is the dark theme.
 - **Grading** keeps both styles: *Drag the card* (hold and drop in a quadrant) and *Buttons* (the 4-button row in §7 Review). The buttons option stays because it is the WCAG 2.5.7 alternative to dragging.
 - **Study modes:** *Spaced review* (FSRS, saved), *One pass* (every active card once, in order), *Endless* (every active card on a shuffled loop until you stop). One pass and Endless are practice modes: they never change the FSRS schedule. Cram (⚡) stays a toggle inside Spaced review. Mode labels live in `src/ui/studyModes.ts`.
+- **Default study mode is One pass.** The Deck Detail *Study* button starts it, and the mode sheet lists it first with a subtle *(Default)* label. The Home hero card still starts Spaced review, because it shows the deck's due count.
+- **Deck Detail preview carousel** has no arrow buttons. It moves by swipe, and the page dots show the position.
 - **App icons** (`app-icon.png`, `pwa-*.png`, favicon) are unchanged for now.
 
 ---

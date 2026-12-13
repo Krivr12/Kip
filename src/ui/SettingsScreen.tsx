@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getBackupStatus, type BackupStatus } from "../data/backup";
 import {
   DEFAULT_NEW_PER_DAY,
@@ -9,9 +9,24 @@ import {
   type ReviewLimits,
 } from "../data/review";
 import { setSetting } from "../data/settings";
+import { BackButton } from "./BackButton";
 import { DataPanel } from "./DataPanel";
 import { getGradeMode, setGradeMode, type GradeMode } from "./gradeMode";
-import { getTheme, setTheme, type Theme } from "./theme";
+import {
+  getReduceMotion,
+  getReduceTransparency,
+  getTheme,
+  setReduceMotion,
+  setReduceTransparency,
+  setTheme,
+  type Theme,
+} from "./theme";
+import { SettingsGroup } from "./SettingsGroup";
+import { Toggle } from "./Toggle";
+
+interface Props {
+  onBack: () => void;
+}
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: "light", label: "Light" },
@@ -25,11 +40,12 @@ const GRADE_MODES: { value: GradeMode; label: string }[] = [
 ];
 
 const PRESETS = [
-  { value: 0.85, label: "Chill", hint: "85%. Fewer reviews, more forgetting." },
-  { value: 0.9, label: "Standard", hint: "90%. A good balance for most decks." },
-  { value: 0.95, label: "Exam", hint: "95%. More reviews, best recall." },
+  { value: 0.85, label: "Chill", hint: "Fewer reviews, more forgetting." },
+  { value: 0.9, label: "Standard", hint: "A good balance for most decks." },
+  { value: 0.95, label: "Exam", hint: "More reviews, best recall." },
 ];
 
+/** Segmented control. The selected option uses the solid CTA fill. */
 function Segmented<T extends string | number>({
   label,
   options,
@@ -37,25 +53,34 @@ function Segmented<T extends string | number>({
   onChange,
 }: {
   label: string;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; sub?: string }[];
   value: T;
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-pill bg-surface-secondary p-1">
-      {options.map((o) => (
-        <button
-          key={String(o.value)}
-          type="button"
-          onClick={() => onChange(o.value)}
-          aria-pressed={value === o.value}
-          className={`min-h-11 flex-1 rounded-pill text-body-sm font-semibold ${
-            value === o.value ? "bg-surface shadow-card" : "text-text-secondary"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div
+      role="group"
+      aria-label={label}
+      className="grid gap-1 rounded-row bg-surface-secondary p-1"
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      {options.map((o) => {
+        const selected = value === o.value;
+        return (
+          <button
+            key={String(o.value)}
+            type="button"
+            onClick={() => onChange(o.value)}
+            aria-pressed={selected}
+            className={`tactile flex min-h-11 flex-col items-center justify-center rounded-[12px] px-1 text-body-sm font-semibold ${
+              selected ? "bg-action-primary text-action-primary-text shadow-card" : "text-text-primary"
+            }`}
+          >
+            {o.label}
+            {o.sub && <span className={`num text-label font-normal ${selected ? "" : "text-text-secondary"}`}>{o.sub}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -73,10 +98,11 @@ function Stepper({
   max: number;
   onChange: (v: number) => void;
 }) {
-  const btn = "flex size-11 items-center justify-center rounded-pill bg-surface-secondary text-h3 font-semibold disabled:opacity-40";
+  const btn =
+    "tactile num flex size-11 items-center justify-center rounded-pill bg-pill text-h3 font-semibold disabled:opacity-40";
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-body">{label}</span>
+    <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
+      <span className="text-body font-semibold">{label}</span>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -87,7 +113,7 @@ function Stepper({
         >
           −
         </button>
-        <output aria-label={label} className="min-w-12 text-center text-body font-semibold tabular-nums">
+        <output aria-label={label} className="num min-w-11 text-center text-body font-semibold">
           {value}
         </output>
         <button
@@ -104,19 +130,12 @@ function Stepper({
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="rounded-card bg-surface p-4 shadow-card">
-      <h2 className="text-h3 font-semibold">{title}</h2>
-      <div className="mt-3 space-y-3">{children}</div>
-    </section>
-  );
-}
-
-/** Settings tab: appearance, review preferences, backup & data, about. */
-export function SettingsScreen() {
+/** Settings: appearance, review, daily limits, backup & data. Opened from the gear on Home. */
+export function SettingsScreen({ onBack }: Props) {
   const [backup, setBackup] = useState<BackupStatus>({});
   const [theme, setThemeState] = useState<Theme>(getTheme);
+  const [reduceMotion, setReduceMotionState] = useState(getReduceMotion);
+  const [reduceTransparency, setReduceTransparencyState] = useState(getReduceTransparency);
   const [gradeMode, setGradeModeState] = useState<GradeMode>(getGradeMode);
   const [limits, setLimits] = useState<ReviewLimits>({
     retention: DEFAULT_RETENTION,
@@ -141,38 +160,62 @@ export function SettingsScreen() {
   const preset = PRESETS.find((p) => Math.abs(p.value - limits.retention) < 0.001);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="screen-enter flex flex-1 flex-col">
       <header className="pt-safe px-inset">
-        <h1 className="py-3 text-h1 font-bold">Settings</h1>
+        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center py-1">
+          <BackButton onClick={onBack} label="Back to Home" />
+          <h1 className="text-center font-serif text-h1">Settings</h1>
+        </div>
       </header>
-      <main className="flex-1 space-y-4 px-inset pb-6">
-        <Card title="Appearance">
-          <Segmented
-            label="Theme"
-            options={THEMES}
-            value={theme}
-            onChange={(t) => {
-              setThemeState(t);
-              setTheme(t);
+      <main className="flex-1 space-y-6 px-inset pt-4 pb-12">
+        <SettingsGroup title="Appearance">
+          <div className="px-4 py-3">
+            <p className="mb-2 text-body font-semibold">Theme</p>
+            <Segmented
+              label="Theme"
+              options={THEMES}
+              value={theme}
+              onChange={(t) => {
+                setThemeState(t);
+                setTheme(t);
+              }}
+            />
+          </div>
+          <Toggle
+            label="Reduce motion"
+            description="Minimize card and screen transitions"
+            checked={reduceMotion}
+            onChange={(on) => {
+              setReduceMotionState(on);
+              setReduceMotion(on);
             }}
           />
-        </Card>
+          <Toggle
+            label="Reduce transparency"
+            description="Solid surfaces instead of frosted glass"
+            checked={reduceTransparency}
+            onChange={(on) => {
+              setReduceTransparencyState(on);
+              setReduceTransparency(on);
+            }}
+          />
+        </SettingsGroup>
 
-        <Card title="Review">
-          <div>
-            <p className="mb-2 text-label font-semibold text-text-secondary">Target retention</p>
+        <SettingsGroup title="Review">
+          <div className="px-4 py-3">
+            <p className="mb-2 text-body font-semibold">Target retention</p>
             <Segmented
               label="Target retention"
-              options={PRESETS.map((p) => ({ value: p.value, label: p.label }))}
+              options={PRESETS.map((p) => ({ value: p.value, label: p.label, sub: `${Math.round(p.value * 100)}%` }))}
               value={preset?.value ?? limits.retention}
               onChange={(v) => update("retention", v)}
             />
-            <p className="mt-2 text-body-sm text-text-secondary">
+            <p className="mt-2 text-label text-text-secondary">
               {preset?.hint ?? `${Math.round(limits.retention * 100)}% (custom)`}
             </p>
           </div>
-          <div>
-            <p className="mb-2 text-label font-semibold text-text-secondary">Grading</p>
+          <div className="px-4 py-3">
+            <p className="mb-2 text-body font-semibold">Grading</p>
             <Segmented
               label="Grading"
               options={GRADE_MODES}
@@ -182,37 +225,41 @@ export function SettingsScreen() {
                 setGradeMode(m);
               }}
             />
-            <p className="mt-2 text-body-sm text-text-secondary">
+            <p className="mt-2 text-label text-text-secondary">
               {gradeMode === "drag"
                 ? "Hold a card and drag it to a corner to grade it."
                 : "Four buttons appear under the card once you show the answer."}
             </p>
           </div>
+        </SettingsGroup>
+
+        <SettingsGroup title="Daily limits">
           <Stepper
-            label="New cards per day"
+            label="New cards / day"
             value={limits.newPerDay}
             step={5}
             max={200}
             onChange={(v) => update("newPerDay", v)}
           />
           <Stepper
-            label="Reviews per day"
+            label="Max reviews / day"
             value={limits.reviewsPerDay}
             step={25}
             max={2000}
             onChange={(v) => update("reviewsPerDay", v)}
           />
-        </Card>
+        </SettingsGroup>
 
         <DataPanel lastExportAt={backup.lastExportAt} onChanged={refresh} />
 
-        <Card title="About & privacy">
-          <p className="text-body-sm text-text-secondary">
+        <SettingsGroup title="About">
+          <p className="px-4 py-3 text-body-sm text-text-secondary">
             Kip stores your decks, cards and review history only on this device. There are no accounts, no tracking and
-            no servers holding your data. Use Export backup to keep a copy.
+            no servers holding your data. Scheduling uses the open-source FSRS algorithm.
           </p>
-          <p className="text-body-sm text-text-secondary">Scheduling uses the open-source FSRS algorithm.</p>
-        </Card>
+        </SettingsGroup>
+
+        <p className="pt-1 text-center text-body-sm font-medium text-text-secondary">Everything stays on your device.</p>
       </main>
     </div>
   );

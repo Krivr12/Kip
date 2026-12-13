@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { exportLibrary, snoozeBackupNudge, type NudgeReason } from "../data/backup";
-import { secondaryButton } from "./buttons";
+import { tintButton } from "./buttons";
 
 interface Props {
   reason: NudgeReason;
@@ -32,13 +32,13 @@ export function BackupBanner({ reason, onChanged }: Props) {
   }
 
   return (
-    <section aria-label="Backup reminder" className="rounded-card bg-surface p-4 shadow-card">
+    <section aria-label="Backup reminder" className="glass rounded-card p-4">
       <p className="text-body">{text}</p>
-      <div className="mt-3 flex gap-2">
-        <button type="button" onClick={backUp} disabled={busy} className={secondaryButton}>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onClick={backUp} disabled={busy} className={tintButton}>
           Back up now
         </button>
-        <button type="button" onClick={later} disabled={busy} className={secondaryButton}>
+        <button type="button" onClick={later} disabled={busy} className={tintButton}>
           Later
         </button>
       </div>

@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#F2F2F2" />
+    <meta name="theme-color" content="#F3F5F9" />
     <meta name="color-scheme" content="light dark" />
     <script src="./theme-init.js"></script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,6 +18,12 @@
     <title>Kip</title>
   </head>
   <body>
+    <!-- Ambient pastel mesh behind the frosted glass (agent-docs/DESIGN.md §2). Decorative, outside the app root. -->
+    <div class="ambient-mesh" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

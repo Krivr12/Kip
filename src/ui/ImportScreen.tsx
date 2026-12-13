@@ -2,8 +2,8 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createDeck } from "../data/decks";
 import { MAX_IMPORT_CHARS, parseCards, type DelimiterKind } from "../import/parseCards";
 import { BackButton } from "./BackButton";
-import { fieldEdge, primaryButton, secondaryButton } from "./buttons";
-import { FileTextIcon, TypeIcon } from "./icons";
+import { primaryButton, textField } from "./buttons";
+import { CheckIcon, FileTextIcon, TypeIcon } from "./icons";
 
 interface Props {
   onBack: () => void;
@@ -91,38 +91,47 @@ export function ImportScreen({ onBack, onCreated }: Props) {
     }
   }
 
+  const pill = (selected: boolean) =>
+    `tactile min-h-11 rounded-pill px-4 text-body-sm ${
+      selected ? "bg-action-primary font-semibold text-action-primary-text" : "glass font-medium text-text-primary"
+    }`;
+
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="screen-enter flex min-h-dvh flex-col">
       <header className="pt-safe px-inset">
-        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center py-2">
+        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center py-1">
           <BackButton onClick={onBack} />
-          <h1 className="text-center text-h2 font-bold">Create a deck</h1>
+          <h1 className="text-center font-serif text-h1">Create a deck</h1>
         </div>
       </header>
 
-      <main className="flex-1 space-y-4 px-inset pb-6">
-        <div>
-          <div className="relative min-h-44 rounded-feature border-2 border-dashed border-field-edge">
-            {text === "" && (
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
-                <FileTextIcon className="mb-1 size-7" />
-                <p className="text-body font-semibold">Paste your deck here</p>
-                <p className="text-body-sm text-text-secondary">One card per line, e.g. Mitosis - Cell division</p>
-              </div>
-            )}
-            <textarea
-              id="paste"
-              aria-label="Paste your cards, one per line"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={7}
-              spellCheck={false}
-              autoCapitalize="off"
-              className="relative block max-h-[40dvh] min-h-44 w-full resize-y rounded-feature bg-transparent p-4 text-text-primary"
-            />
+      <main className="flex-1 space-y-5 px-inset pt-4 pb-dock">
+        <div className="rounded-feature border-2 border-dashed border-field-edge bg-surface p-4 shadow-card">
+          <div className="flex items-center gap-2">
+            <FileTextIcon className="size-4 text-icon-secondary" />
+            <label htmlFor="paste" className="text-label font-semibold text-text-secondary">
+              Paste your deck here
+            </label>
           </div>
-          <div className="mt-2">
-            <button type="button" onClick={() => fileInput.current?.click()} className={secondaryButton}>
+          <textarea
+            id="paste"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={6}
+            spellCheck={false}
+            autoCapitalize="off"
+            placeholder={"One card per line, e.g.\nMitosis - Cell division\nOsmosis - Water diffusion"}
+            className="mt-2 block max-h-[40dvh] min-h-36 w-full resize-y bg-transparent leading-relaxed outline-none"
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 border-t border-divider-subtle pt-2 text-label text-text-secondary">
+            <span role="status" className="num font-medium">
+              {result.cards.length.toLocaleString()} {result.cards.length === 1 ? "card" : "cards"} detected
+            </span>
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              className="min-h-11 font-semibold text-text-primary underline underline-offset-2"
+            >
               or choose a CSV, TSV or text file
             </button>
             <input
@@ -138,21 +147,16 @@ export function ImportScreen({ onBack, onCreated }: Props) {
 
         <div>
           <div className="flex items-baseline justify-between">
-            <span id="sep-label" className="text-label font-semibold text-text-secondary">
+            <span id="sep-label" className="text-body-sm font-semibold text-text-secondary">
               Separator
             </span>
             {text.trim() !== "" && (
-              <span className="text-caption text-text-secondary">
+              <span className="text-label text-text-secondary">
                 {delimiter === "auto" ? "Detected" : "Using"}: {DELIMITER_NAMES[result.delimiter]}
               </span>
             )}
           </div>
-          <div
-            role="radiogroup"
-            aria-labelledby="sep-label"
-            onKeyDown={onSeparatorKey}
-            className="mt-2 flex flex-wrap gap-2"
-          >
+          <div role="radiogroup" aria-labelledby="sep-label" onKeyDown={onSeparatorKey} className="mt-2 flex flex-wrap gap-2">
             {OPTIONS.map(({ kind, label }) => {
               const selected = delimiter === kind;
               return (
@@ -164,11 +168,9 @@ export function ImportScreen({ onBack, onCreated }: Props) {
                   data-kind={kind}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setDelimiter(kind)}
-                  className={`min-h-11 rounded-pill px-4 text-label ${
-                    selected ? "bg-action-primary font-semibold text-action-primary-text" : "bg-surface-secondary font-medium text-text-primary"
-                  }`}
+                  className={pill(selected)}
                 >
-                  {selected && <span aria-hidden="true">✓ </span>}
+                  {selected && <CheckIcon className="mr-1 inline size-3.5 align-[-2px]" />}
                   {label}
                 </button>
               );
@@ -186,16 +188,16 @@ export function ImportScreen({ onBack, onCreated }: Props) {
                 placeholder="Type your separator, e.g. ;;"
                 autoCapitalize="off"
                 autoCorrect="off"
-                className={`h-12 w-full rounded-input bg-surface px-4 placeholder:text-text-tertiary ${fieldEdge}`}
+                className={textField}
               />
             </div>
           )}
         </div>
 
         {text.trim() !== "" && (
-          <section aria-label="Preview" className="rounded-card bg-surface p-4 shadow-card">
-            <h2 className="text-body font-semibold" role="status">
-              Preview ({result.cards.length.toLocaleString()} {result.cards.length === 1 ? "card" : "cards"})
+          <section aria-label="Preview" className="glass rounded-feature p-4">
+            <h2 className="font-serif text-section">
+              Preview <span className="num font-sans text-label text-text-secondary">({result.cards.length.toLocaleString()})</span>
             </h2>
             {result.cards.length > 0 && (
               <ul className="mt-3 space-y-2">
@@ -241,7 +243,7 @@ export function ImportScreen({ onBack, onCreated }: Props) {
         )}
 
         <div>
-          <label htmlFor="deck-name" className="text-label font-semibold text-text-secondary">
+          <label htmlFor="deck-name" className="text-body-sm font-semibold text-text-secondary">
             Deck name
           </label>
           <input
@@ -249,20 +251,20 @@ export function ImportScreen({ onBack, onCreated }: Props) {
             value={name}
             onChange={(e) => setName(e.target.value.slice(0, 200))}
             placeholder="e.g. Biology chapter 3"
-            className={`mt-1 h-12 w-full rounded-input bg-surface px-4 placeholder:text-text-tertiary ${fieldEdge}`}
+            className={`mt-2 ${textField}`}
           />
         </div>
 
         {error && (
-          <p role="alert" className="text-body-sm text-text-primary">
+          <p role="alert" className="text-body-sm text-orange">
             {error}
           </p>
         )}
       </main>
 
-      <div className="pb-safe sticky bottom-0 bg-background px-inset pt-2">
-        <button type="button" onClick={create} disabled={!canCreate} className={`${primaryButton} mb-3`}>
-          {result.cards.length > 0 ? `Create Deck (${result.cards.length.toLocaleString()} cards)` : "Create Deck"}
+      <div className="bottom-scrim fixed inset-x-0 bottom-0 z-30 mx-auto max-w-120 px-inset pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <button type="button" onClick={create} disabled={!canCreate} className={`${primaryButton} pointer-events-auto min-h-13 shadow-floating`}>
+          {result.cards.length > 0 ? `Create deck (${result.cards.length.toLocaleString()} cards)` : "Create deck"}
         </button>
       </div>
     </div>

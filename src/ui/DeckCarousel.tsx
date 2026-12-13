@@ -6,7 +6,10 @@ interface Props {
   cards: Card[];
 }
 
-/** Swipeable preview of a deck's cards. Tapping a card flips it between term and definition. */
+/**
+ * Compact swipeable preview of a deck's cards, about a quarter of the screen tall so stats and the card list
+ * stay in view. Tapping a card flips it between term and definition.
+ */
 export function DeckCarousel({ cards }: Props) {
   const track = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
@@ -29,43 +32,46 @@ export function DeckCarousel({ cards }: Props) {
   }
 
   return (
-    <section aria-label="Card preview" className="space-y-3">
-      <ul
-        ref={track}
-        onScroll={onScroll}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {cards.map((card) => {
-          const isFlipped = flipped.has(card.id);
-          return (
-            <li key={card.id} className="flip-scene h-80 w-full shrink-0 snap-center snap-always">
-              <button
-                type="button"
-                onClick={() => toggle(card.id)}
-                aria-label={isFlipped ? "Show term" : "Show definition"}
-                className="block size-full text-left"
-              >
-                <span className="flip-inner block size-full" data-flipped={isFlipped}>
-                  <span
-                    aria-hidden={isFlipped}
-                    className="flip-face absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
-                  >
-                    <span className="m-auto whitespace-pre-wrap break-words text-h2 font-semibold">{card.front}</span>
-                  </span>
-                  <span
-                    aria-hidden={!isFlipped}
-                    className="flip-face flip-face-back absolute inset-0 flex overflow-y-auto rounded-feature bg-surface p-6 text-center shadow-card"
-                  >
-                    <span className="m-auto whitespace-pre-wrap break-words text-h3 text-text-secondary">
-                      {card.back}
+    <section aria-label="Card preview" className="space-y-2.5">
+      <div className="relative">
+        <ul
+          ref={track}
+          onScroll={onScroll}
+          className="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {cards.map((card) => {
+            const isFlipped = flipped.has(card.id);
+            return (
+              <li key={card.id} className="flip-scene h-44 w-full shrink-0 snap-center snap-always">
+                <button
+                  type="button"
+                  onClick={() => toggle(card.id)}
+                  aria-label={isFlipped ? "Show term" : "Show definition"}
+                  className="block size-full text-left"
+                >
+                  <span className="flip-inner block size-full" data-flipped={isFlipped}>
+                    <span
+                      aria-hidden={isFlipped}
+                      className="flip-face glass-strong absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-feature px-6 py-5 text-center"
+                    >
+                      <span className="line-clamp-3 whitespace-pre-wrap break-words font-serif text-display">{card.front}</span>
+                      <span className="num mt-2 text-label font-medium uppercase tracking-wider text-text-secondary">
+                        Tap to flip
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden={!isFlipped}
+                      className="flip-face flip-face-back glass-strong absolute inset-0 flex overflow-y-auto rounded-feature px-6 py-5 text-center"
+                    >
+                      <span className="m-auto line-clamp-5 whitespace-pre-wrap break-words text-body">{card.back}</span>
                     </span>
                   </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <PageDots count={cards.length} active={active} label="Card position" />
     </section>
   );

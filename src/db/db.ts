@@ -59,6 +59,17 @@ export interface ReviewLog {
   scheduledDays: number;
 }
 
+/** An exam date, optionally linked to the deck that prepares for it. */
+export interface Exam {
+  id: string;
+  name: string;
+  /** Local midnight of the exam day, as epoch ms. */
+  date: number;
+  deckId?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 /** Key/value app settings, e.g. { key: "retention", value: 0.9 }. */
 export interface Setting {
   key: string;
@@ -70,6 +81,7 @@ export class KipDB extends Dexie {
   cards!: EntityTable<Card, "id">;
   reviewLogs!: EntityTable<ReviewLog, "id">;
   settings!: EntityTable<Setting, "key">;
+  exams!: EntityTable<Exam, "id">;
 
   constructor() {
     super("kip");
@@ -80,6 +92,8 @@ export class KipDB extends Dexie {
       reviewLogs: "id, cardId, deckId, reviewedAt, [deckId+reviewedAt]",
       settings: "key",
     });
+    // v2 adds exams. Existing tables are unchanged, so no upgrade step is needed.
+    this.version(2).stores({ exams: "id, date, deckId" });
   }
 }
 

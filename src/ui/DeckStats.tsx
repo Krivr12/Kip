@@ -7,78 +7,50 @@ interface Props {
 /** A card counts as mastered once it is in Review state with an interval of 21 days or more. */
 const MASTERED_DAYS = 21;
 
-const R = 48;
+const R = 34;
 const CIRCUMFERENCE = 2 * Math.PI * R;
 
-/** Radial gauge of mastered cards, with the read / not read split below it. */
+/** One progress ring (mastered %) beside the New / Learning / Review breakdown (agent-docs/DESIGN.md §7). */
 export function DeckStats({ cards }: Props) {
-  const total = cards.length;
-  const mastered = cards.filter((c) => c.state === 2 && c.scheduledDays >= MASTERED_DAYS).length;
-  const read = cards.filter((c) => c.state !== 0).length;
-  const left = total - mastered;
-  const percent = total === 0 ? 0 : Math.round((mastered / total) * 100);
-  const readPercent = total === 0 ? 0 : (read / total) * 100;
+  const active = cards.filter((c) => c.status === "active");
+  const total = active.length;
+  const mastered = active.filter((c) => c.state === 2 && c.scheduledDays >= MASTERED_DAYS).length;
+  const counts = {
+    New: active.filter((c) => c.state === 0).length,
+    Learning: active.filter((c) => c.state === 1 || c.state === 3).length,
+    Review: active.filter((c) => c.state === 2).length,
+  };
+  const ratio = total === 0 ? 0 : mastered / total;
 
   return (
-    <section aria-label="Deck statistics" className="rounded-card bg-surface p-5 shadow-card">
-      <div className="flex items-center gap-5">
-        <div
-          role="img"
-          aria-label={`${mastered} of ${total} cards mastered`}
-          className="relative size-32 shrink-0"
-        >
-          <svg viewBox="0 0 120 120" className="size-full -rotate-90" fill="none" aria-hidden="true">
-            <circle cx="60" cy="60" r={R} strokeWidth="12" className="stroke-progress-track" />
-            <circle
-              cx="60"
-              cy="60"
-              r={R}
-              strokeWidth="12"
-              strokeLinecap="round"
-              className="stroke-progress-fill transition-[stroke-dashoffset] duration-300"
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={CIRCUMFERENCE * (1 - (total === 0 ? 0 : mastered / total))}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-h2 font-bold">{percent}%</span>
-            <span className="text-caption text-text-secondary">mastered</span>
-          </div>
-        </div>
-        <dl className="min-w-0 flex-1 space-y-3">
-          <div>
-            <dt className="text-body-sm text-text-secondary">Mastered</dt>
-            <dd className="text-h3 font-semibold">{mastered.toLocaleString()}</dd>
-          </div>
-          <div>
-            <dt className="text-body-sm text-text-secondary">Left to master</dt>
-            <dd className="text-h3 font-semibold">{left.toLocaleString()}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="mt-5 border-t border-divider-subtle pt-4">
-        <div
-          role="progressbar"
-          aria-label="Cards read"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={read}
-          className="h-2 overflow-hidden rounded-pill bg-progress-track"
-        >
-          <div className="h-full rounded-pill bg-progress-fill" style={{ width: `${readPercent}%` }} />
-        </div>
-        <div className="mt-2 flex justify-between text-body-sm">
-          <span>
-            <span className="font-semibold">{read.toLocaleString()}</span>{" "}
-            <span className="text-text-secondary">read</span>
-          </span>
-          <span>
-            <span className="font-semibold">{(total - read).toLocaleString()}</span>{" "}
-            <span className="text-text-secondary">not read</span>
-          </span>
+    <section aria-label="Deck progress" className="glass flex items-center gap-4 rounded-feature p-4">
+      <div role="img" aria-label={`${mastered} of ${total} cards mastered`} className="relative size-21 shrink-0">
+        <svg viewBox="0 0 84 84" className="size-full -rotate-90" fill="none" aria-hidden="true">
+          <circle cx="42" cy="42" r={R} strokeWidth="7" className="stroke-progress-track" />
+          <circle
+            cx="42"
+            cy="42"
+            r={R}
+            strokeWidth="7"
+            strokeLinecap="round"
+            className="stroke-progress-fill transition-[stroke-dashoffset] duration-700 ease-spring"
+            strokeDasharray={CIRCUMFERENCE}
+            strokeDashoffset={CIRCUMFERENCE * (1 - ratio)}
+          />
+        </svg>
+        <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="num text-body font-semibold leading-none">{Math.round(ratio * 100)}%</span>
+          <span className="mt-1 text-label leading-none text-text-secondary">mastered</span>
         </div>
       </div>
+      <dl className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-center">
+        {Object.entries(counts).map(([label, n]) => (
+          <div key={label} className="flex flex-col-reverse rounded-row bg-surface-secondary px-1 py-2.5">
+            <dt className="mt-0.5 truncate text-label font-medium text-text-secondary">{label}</dt>
+            <dd className="num text-h3 font-semibold">{n.toLocaleString()}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }

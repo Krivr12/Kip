@@ -19,7 +19,7 @@ function setAppInert(inert: boolean) {
 }
 
 /**
- * Bottom sheet for confirmations (DESIGN.md section 9). Closes with the button, Escape, or a tap on the scrim.
+ * Frosted bottom sheet for forms, pickers and confirmations (agent-docs/DESIGN.md §7). Closes with the button, Escape, or a tap on the scrim.
  * It renders outside the app root so the app can be made inert: focus stays inside the sheet, and returns to the
  * control that opened it when the sheet closes.
  */
@@ -86,24 +86,24 @@ export function Sheet({ title, onClose, children }: SheetProps) {
         onAnimationEnd={(e) => {
           if (closing && e.target === e.currentTarget) onClose();
         }}
-        className="sheet-panel pb-safe max-h-dvh w-full max-w-120 overflow-y-auto rounded-t-feature bg-surface px-inset pt-6 shadow-floating outline-none"
+        className="sheet-panel glass-strong pb-safe max-h-[92dvh] w-full max-w-120 overflow-y-auto rounded-t-feature border-b-0 px-inset pt-5 outline-none"
       >
-        <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-h3 font-semibold">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={titleId} className="min-w-0 break-words font-serif text-h1">
             {title}
           </h2>
           <button
             type="button"
             onClick={requestClose}
             aria-label="Close"
-            className="-mt-2 -mr-3 flex size-11 shrink-0 items-center justify-center rounded-pill text-icon-secondary"
+            className="tactile flex size-11 shrink-0 items-center justify-center rounded-pill bg-pill text-icon-primary"
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
         </div>
-        <div className="space-y-3 pt-2 pb-5">{children}</div>
+        <div className="space-y-3 pt-3 pb-6">{children}</div>
       </div>
     </div>,
     document.body,

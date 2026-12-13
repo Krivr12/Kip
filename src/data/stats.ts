@@ -81,3 +81,19 @@ export async function loadStats(range: StatsRange, now = Date.now()): Promise<St
     forecast,
   };
 }
+
+/** Local-midnight timestamps of days in [from, to) with at least one review. */
+export async function loadActivityDays(from: number, to: number): Promise<Set<number>> {
+  const times = (await db.reviewLogs.where("reviewedAt").between(from, to).keys()) as number[];
+  return new Set(times.map(startOfDay));
+}
+
+/** When the next active card falls due after `now`, or undefined when nothing is scheduled. */
+export async function nextDueAt(now = Date.now()): Promise<number | undefined> {
+  const card = await db.cards
+    .where("due")
+    .above(now)
+    .filter((c) => c.status === "active")
+    .first();
+  return card?.due;
+}

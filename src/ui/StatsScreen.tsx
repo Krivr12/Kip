@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadStats, type Stats, type StatsRange } from "../data/stats";
-
-const assetUrl = (name: string) => `${import.meta.env.BASE_URL}${name}`;
+import { screenTitle } from "./buttons";
+import { BarChartIcon } from "./icons";
 
 const RANGES: { value: StatsRange; label: string }[] = [
   { value: 7, label: "7 days" },
@@ -32,30 +32,34 @@ export function StatsScreen() {
   const totalCards = stats ? stats.newCards + stats.learningCards + stats.reviewCards + stats.suspendedCards : 0;
   const empty = stats !== null && totalCards === 0 && stats.streak === 0 && stats.totalReviews === 0;
   const maxForecast = Math.max(1, ...(stats?.forecast ?? [0]));
+  const forecastTotal = stats?.forecast.reduce((a, b) => a + b, 0) ?? 0;
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="screen-enter flex flex-1 flex-col">
       <header className="pt-safe px-inset">
-        <h1 className="py-3 text-h1 font-bold">Stats</h1>
+        <h1 className={`${screenTitle} py-1`}>Stats</h1>
+        <p className="mt-1 text-body-sm text-text-secondary">Your study summary, kept on this device.</p>
       </header>
-      <main className="flex-1 space-y-4 px-inset pb-6">
+      <main className="flex-1 space-y-4 px-inset pt-4 pb-dock">
         {stats === null ? null : empty ? (
-          <div className="flex flex-col items-center rounded-feature bg-surface p-6 text-center shadow-card">
-            <img src={assetUrl("kip-sleeping.png")} alt="" width={480} height={480} decoding="async" className="size-28" />
-            <h2 className="mt-3 text-h3 font-semibold">Nothing to show yet</h2>
+          <div className="glass flex flex-col items-center rounded-feature p-6 text-center">
+            <span className="flex size-12 items-center justify-center rounded-pill bg-pill">
+              <BarChartIcon className="size-5 text-icon-secondary" />
+            </span>
+            <h2 className="mt-3 font-serif text-section">Nothing to show yet</h2>
             <p className="mt-1 text-body-sm text-text-secondary">Study a deck and your progress will show up here.</p>
           </div>
         ) : (
           <>
-            <div role="group" aria-label="Time range" className="flex rounded-pill bg-surface-secondary p-1">
+            <div role="group" aria-label="Time range" className="glass grid grid-cols-3 gap-1 rounded-pill p-1">
               {RANGES.map((r) => (
                 <button
                   key={r.label}
                   type="button"
                   onClick={() => setRange(r.value)}
                   aria-pressed={range === r.value}
-                  className={`min-h-11 flex-1 rounded-pill text-body-sm font-semibold ${
-                    range === r.value ? "bg-surface shadow-card" : "text-text-secondary"
+                  className={`tactile min-h-11 rounded-pill text-body-sm font-semibold ${
+                    range === r.value ? "bg-action-primary text-action-primary-text" : "text-text-secondary"
                   }`}
                 >
                   {r.label}
@@ -64,60 +68,69 @@ export function StatsScreen() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <section aria-label="Retention rate" className="rounded-card bg-surface p-4 shadow-card">
-                <p className="text-h1 font-bold tabular-nums">
+              <section aria-label="Retention rate" className="glass rounded-card p-4">
+                <p className="text-label font-medium text-text-secondary">Retention rate</p>
+                <p className="num mt-1 text-display font-semibold">
                   {stats.retention === undefined ? "–" : `${Math.round(stats.retention * 100)}%`}
                 </p>
-                <p className="text-body-sm text-text-secondary">Retention rate</p>
               </section>
-              <section aria-label="Total reviews" className="rounded-card bg-surface p-4 shadow-card">
-                <p className="text-h1 font-bold tabular-nums">{stats.totalReviews.toLocaleString()}</p>
-                <p className="text-body-sm text-text-secondary">Total reviews</p>
+              <section aria-label="Total reviews" className="glass rounded-card p-4">
+                <p className="text-label font-medium text-text-secondary">Total reviews</p>
+                <p className="num mt-1 text-display font-semibold">{stats.totalReviews.toLocaleString()}</p>
               </section>
             </div>
 
-            <section aria-label="Streak" className="rounded-card bg-surface p-4 shadow-card">
-              <p className="text-body font-semibold tabular-nums">
-                {stats.streak} {stats.streak === 1 ? "day" : "days"} in a row
+            <section aria-label="Streak" className="glass rounded-card p-4">
+              <p className="text-label font-medium text-text-secondary">Study streak</p>
+              <p className="num mt-1 text-display font-semibold">
+                {stats.streak}
+                <span className="ml-1.5 font-sans text-body font-normal text-text-secondary">
+                  {stats.streak === 1 ? "day" : "days"}
+                </span>
               </p>
-              <p className="text-body-sm text-text-secondary">
+              <p className="mt-1 text-body-sm text-text-secondary">
                 {stats.streak === 0 ? "Review a card today to start a streak." : "Days in a row with at least one review."}
               </p>
             </section>
 
-            <section aria-labelledby="states-heading" className="rounded-card bg-surface p-4 shadow-card">
-              <h2 id="states-heading" className="text-h3 font-semibold">
+            <section aria-labelledby="states-heading" className="glass space-y-3 rounded-feature p-5">
+              <h2 id="states-heading" className="font-serif text-h1">
                 Cards by state
               </h2>
-              <dl className="mt-3 space-y-2">
+              <dl className="grid grid-cols-2 gap-2.5">
                 {[
                   ["New", stats.newCards],
                   ["Learning", stats.learningCards],
                   ["Review", stats.reviewCards],
                   ["Suspended", stats.suspendedCards],
                 ].map(([label, n]) => (
-                  <div key={label} className="flex items-center justify-between">
-                    <dt className="text-body text-text-secondary">{label}</dt>
-                    <dd className="text-body font-semibold tabular-nums">{(n as number).toLocaleString()}</dd>
+                  <div key={label} className="flex flex-col-reverse rounded-tile bg-surface-secondary px-3 py-3 text-center">
+                    <dt className="mt-0.5 text-label font-medium text-text-secondary">{label}</dt>
+                    <dd className="num text-h2 font-semibold">{(n as number).toLocaleString()}</dd>
                   </div>
                 ))}
               </dl>
             </section>
 
-            <section aria-labelledby="forecast-heading" className="rounded-card bg-surface p-4 shadow-card">
-              <h2 id="forecast-heading" className="text-h3 font-semibold">
-                Upcoming reviews
-              </h2>
-              <p className="text-body-sm text-text-secondary">Learned cards coming due over the next 7 days.</p>
-              <ul className="mt-4 flex h-32 items-end gap-2">
+            <section aria-labelledby="forecast-heading" className="glass space-y-4 rounded-feature p-5">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="forecast-heading" className="font-serif text-h1">
+                  Upcoming reviews
+                </h2>
+                <span className="num shrink-0 text-label text-text-secondary">{forecastTotal.toLocaleString()} total</span>
+              </div>
+              <p className="-mt-2 text-body-sm text-text-secondary">Learned cards coming due over the next 7 days.</p>
+              <ul className="flex h-36 items-end gap-2">
                 {stats.forecast.map((n, i) => (
-                  <li key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                    <span className="text-caption font-semibold tabular-nums">{n}</span>
+                  <li key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                    <span className="num text-label font-semibold">{n}</span>
                     <div
-                      className="w-full rounded-t-bar bg-progress-fill"
-                      style={{ height: `${Math.max(4, (n / maxForecast) * 72)}px`, opacity: n === 0 ? 0.2 : 1 }}
+                      className={`w-full rounded-t-xl transition-[height] duration-500 ${
+                        n === 0 ? "bg-surface-tertiary" : "bg-action-primary"
+                      }`}
+                      style={{ height: `${Math.max(8, (n / maxForecast) * 80)}px` }}
                     />
-                    <span className="text-caption text-text-secondary">{weekday(i)}</span>
+                    <span className="num text-label text-text-secondary">{weekday(i)}</span>
                   </li>
                 ))}
               </ul>

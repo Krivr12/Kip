@@ -1,6 +1,6 @@
-import { db, type Card, type Deck, type ReviewLog, type Setting } from "../db/db";
+import { db, type Card, type Deck, type Exam, type ReviewLog, type Setting } from "../db/db";
 import { platform } from "../platform/platform";
-import { BOOKKEEPING_KEYS, SETTING_KEYS, getNumberSetting, setSetting } from "./settings";
+import { BOOKKEEPING_KEYS, PREF_KEYS, SETTING_KEYS, getBooleanSetting, getNumberSetting, setSetting } from "./settings";
 
 /**
  * Backup, restore, CSV export and clear-all. See agent-docs/SECURITY.md sections 2, 5 and 6.
@@ -22,6 +22,7 @@ const LIMITS = {
   cards: 200_000,
   reviewLogs: 1_000_000,
   settings: 200,
+  exams: 5_000,
   nameChars: 200,
   cardChars: 20_000,
   idChars: 100,
@@ -36,6 +37,8 @@ export interface BackupFile {
   cards: Card[];
   reviewLogs: ReviewLog[];
   settings: Setting[];
+  /** Added after version 1 shipped. Optional in the file so older backups still import. */
+  exams: Exam[];
 }
 
 export interface BackupSummary {
@@ -50,12 +53,13 @@ export class BackupError extends Error {}
 // ---------- Export ----------
 
 export async function buildBackup(): Promise<BackupFile> {
-  return db.transaction("r", db.decks, db.cards, db.reviewLogs, db.settings, async () => {
-    const [decks, cards, reviewLogs, settings] = await Promise.all([
+  return db.transaction("r", [db.decks, db.cards, db.reviewLogs, db.settings, db.exams], async () => {
+    const [decks, cards, reviewLogs, settings, exams] = await Promise.all([
       db.decks.toArray(),
       db.cards.toArray(),
       db.reviewLogs.toArray(),
       db.settings.toArray(),
+      db.exams.toArray(),
     ]);
     return {
       app: "kip" as const,
@@ -65,6 +69,7 @@ export async function buildBackup(): Promise<BackupFile> {
       cards,
       reviewLogs,
       settings: settings.filter((s) => !BOOKKEEPING_KEYS.includes(s.key)),
+      exams,
     };
   });
 }
@@ -219,6 +224,24 @@ function parseLog(raw: unknown, i: number): ReviewLog {
   };
 }
 
+function parseExam(raw: unknown, i: number, deckIds: Set<string>): Exam {
+  const p = `exams[${i}]`;
+  if (!isObj(raw)) return fail(p, "expected an object");
+  const exam: Exam = {
+    id: str(raw, "id", p, LIMITS.idChars),
+    name: str(raw, "name", p, LIMITS.nameChars),
+    date: num(raw, "date", p),
+    createdAt: num(raw, "createdAt", p),
+    updatedAt: num(raw, "updatedAt", p),
+  };
+  // A link to a deck that is not in the file is dropped rather than rejected.
+  if (raw.deckId !== undefined) {
+    const deckId = str(raw, "deckId", p, LIMITS.idChars);
+    if (deckIds.has(deckId)) exam.deckId = deckId;
+  }
+  return exam;
+}
+
 function parseSetting(raw: unknown, i: number): Setting {
   const p = `settings[${i}]`;
   if (!isObj(raw)) return fail(p, "expected an object");
@@ -268,7 +291,19 @@ export function parseBackup(json: unknown): BackupFile {
     if (!deckIds.has(c.deckId)) fail(`cards[${i}].deckId`, "deck is not in the file");
   }
 
-  return { app: "kip", version: BACKUP_VERSION, exportedAt: num(json, "exportedAt", "file"), decks, cards, reviewLogs, settings };
+  const exams = json.exams === undefined ? [] : list(json, "exams", LIMITS.exams).map((e, i) => parseExam(e, i, deckIds));
+  assertUnique(exams, "exams");
+
+  return {
+    app: "kip",
+    version: BACKUP_VERSION,
+    exportedAt: num(json, "exportedAt", "file"),
+    decks,
+    cards,
+    reviewLogs,
+    settings,
+    exams,
+  };
 }
 
 export function summarize(backup: BackupFile): BackupSummary {
@@ -309,14 +344,15 @@ async function existingKeys(table: { toCollection(): { primaryKeys(): Promise<un
  *   Existing settings and existing review logs are never overwritten.
  */
 export async function importBackup(backup: BackupFile, mode: ImportMode): Promise<void> {
-  await db.transaction("rw", db.decks, db.cards, db.reviewLogs, db.settings, async () => {
+  await db.transaction("rw", [db.decks, db.cards, db.reviewLogs, db.settings, db.exams], async () => {
     if (mode === "replace") {
-      await Promise.all([db.decks.clear(), db.cards.clear(), db.reviewLogs.clear()]);
+      await Promise.all([db.decks.clear(), db.cards.clear(), db.reviewLogs.clear(), db.exams.clear()]);
       await db.settings.where("key").noneOf(BOOKKEEPING_KEYS as string[]).delete();
       await db.decks.bulkPut(backup.decks);
       await db.cards.bulkPut(backup.cards);
       await db.reviewLogs.bulkPut(backup.reviewLogs);
       await db.settings.bulkPut(backup.settings);
+      await db.exams.bulkPut(backup.exams);
       await setSetting(SETTING_KEYS.lastExportAt, backup.exportedAt);
       return;
     }
@@ -332,15 +368,25 @@ export async function importBackup(backup: BackupFile, mode: ImportMode): Promis
 
     const settingKeys = await existingKeys(db.settings);
     await db.settings.bulkPut(backup.settings.filter((s) => !settingKeys.has(s.key)));
+
+    const existingExams = await db.exams.toArray();
+    const examUpdated = new Map(existingExams.map((e) => [e.id, e.updatedAt]));
+    await db.exams.bulkPut(backup.exams.filter((e) => (examUpdated.get(e.id) ?? -Infinity) < e.updatedAt));
   });
 }
 
 // ---------- Clear all ----------
 
-/** Delete everything: decks, cards, review history and settings. Caller must confirm twice. */
+/** Delete everything: decks, cards, review history, exams and settings. Caller must confirm twice. */
 export async function clearAllData(): Promise<void> {
-  await db.transaction("rw", db.decks, db.cards, db.reviewLogs, db.settings, async () => {
-    await Promise.all([db.decks.clear(), db.cards.clear(), db.reviewLogs.clear(), db.settings.clear()]);
+  await db.transaction("rw", [db.decks, db.cards, db.reviewLogs, db.settings, db.exams], async () => {
+    await Promise.all([
+      db.decks.clear(),
+      db.cards.clear(),
+      db.reviewLogs.clear(),
+      db.settings.clear(),
+      db.exams.clear(),
+    ]);
   });
 }
 
@@ -355,13 +401,14 @@ export interface BackupStatus {
 
 /** Decide whether to remind the user to back up. Never nudges an empty library. */
 export async function getBackupStatus(now = Date.now()): Promise<BackupStatus> {
-  const [lastExportAt, snoozedUntil, decks] = await Promise.all([
+  const [lastExportAt, snoozedUntil, reminder, decks] = await Promise.all([
     getNumberSetting(SETTING_KEYS.lastExportAt),
     getNumberSetting(SETTING_KEYS.nudgeSnoozedUntil),
+    getBooleanSetting(PREF_KEYS.backupReminder),
     db.decks.toArray(),
   ]);
   const status: BackupStatus = { lastExportAt };
-  if (decks.length === 0 || (snoozedUntil ?? 0) > now) return status;
+  if (reminder === false || decks.length === 0 || (snoozedUntil ?? 0) > now) return status;
 
   const reviewsSince = await db.reviewLogs
     .where("reviewedAt")

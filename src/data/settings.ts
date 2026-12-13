@@ -13,6 +13,17 @@ export async function getNumberSetting(key: string): Promise<number | undefined>
   return typeof row?.value === "number" && Number.isFinite(row.value) ? row.value : undefined;
 }
 
+/** User preference keys stored in the database (and included in backups). */
+export const PREF_KEYS = {
+  /** false turns off the backup reminder on Home. Missing means on. */
+  backupReminder: "backupReminder",
+} as const;
+
+export async function getBooleanSetting(key: string): Promise<boolean | undefined> {
+  const row = await db.settings.get(key);
+  return typeof row?.value === "boolean" ? row.value : undefined;
+}
+
 export async function setSetting(key: string, value: unknown): Promise<void> {
   await db.settings.put({ key, value });
 }

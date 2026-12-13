@@ -1,37 +1,71 @@
-@import "@fontsource-variable/inter";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 
 /*
- * Design tokens from agent-docs/DESIGN.md (grayscale, light theme only).
- * Tailwind v4 reads tokens from @theme instead of tailwind.config.
- * Do not hard-code hex values in components; use these tokens.
+ * Liquid Glass design tokens (agent-docs/DESIGN.md). Tailwind v4 reads tokens from @theme.
+ * Components use these token classes; never hard-code hex values in components.
+ * Dark and reduce-transparency overrides re-set the same variables further down.
  */
 @theme {
-  --font-sans: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Bricolage Grotesque Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-background: #f2f2f2;
-  --color-surface: #ffffff;
-  --color-surface-secondary: #ebebeb;
-  --color-surface-tertiary: #e3e3e3;
+  /* Canvas and glass surfaces (light glass) */
+  --color-background: #f3f5f9;
+  --color-surface: rgb(255 255 255 / 0.64);
+  --color-surface-strong: rgb(255 255 255 / 0.84);
+  /* Tinted fills inside glass: stat tiles, inputs, secondary buttons, steppers. */
+  --color-surface-secondary: rgb(17 19 24 / 0.07);
+  --color-surface-tertiary: rgb(17 19 24 / 0.11);
+  --color-glass-border: rgb(255 255 255 / 0.85);
+  --color-divider-subtle: rgb(17 19 24 / 0.12);
 
-  --color-text-primary: #171717;
-  /* Secondary text is 4.8:1 on surface-secondary and 5.1:1 on the canvas; tertiary is 4.6:1 on white (placeholders). */
-  --color-text-secondary: #666666;
-  --color-text-tertiary: #757575;
+  /* Text: secondary is 9:1 on white and about 7.5:1 on glass; tertiary (placeholders) about 6:1. */
+  --color-text-primary: #111318;
+  --color-text-secondary: #3f4452;
+  --color-text-tertiary: #575d6c;
 
-  --color-icon-primary: #171717;
-  --color-icon-secondary: #666666;
+  --color-icon-primary: #111318;
+  --color-icon-secondary: #3f4452;
 
-  --color-action-primary: #171717;
+  --color-action-primary: #13151b;
   --color-action-primary-text: #ffffff;
 
-  --color-divider-subtle: #e8e8e8;
-  --color-progress-track: #e2e2e2;
-  --color-progress-fill: #242424;
-  --color-nav-inactive: #707070;
-  /* Edge of text fields and the paste area: 3:1 against the canvas and white (WCAG 1.4.11). */
-  --color-field-edge: #8a8a8a;
-  --color-overlay: rgb(23 23 23 / 0.4);
+  --color-progress-track: rgb(17 19 24 / 0.1);
+  --color-progress-fill: #13151b;
+  --color-nav-inactive: #3f4452;
+  /* Edge of text fields: 3:1 against glass and the canvas (WCAG 1.4.11). */
+  --color-field-edge: #868c9c;
+  --color-overlay: rgb(10 12 18 / 0.35);
+
+  /* Smoked obsidian hero card */
+  --color-hero: rgb(17 19 25 / 0.88);
+  --color-hero-border: rgb(255 255 255 / 0.18);
+  --color-hero-text: #ffffff;
+  --color-hero-subtext: #cbd2e1;
+  /* Dark text on the white hero button, in both themes. */
+  --color-ink: #12141a;
+
+  /* Floating dock and its sliding active pill */
+  --color-dock: rgb(255 255 255 / 0.76);
+  --color-pill: rgb(17 19 24 / 0.09);
+
+  /* Accents */
+  --color-orange: #c94612;
+  --color-orange-dot: #e05a1e;
+  --color-orange-soft: rgb(201 70 18 / 0.11);
+  --color-on-orange: #ffffff;
+  --color-hard: #e1e4ec;
+  --color-hard-text: #1a1d26;
+
+  /* Ambient mesh orbs */
+  --color-orb-1: rgb(212 202 246 / 0.72);
+  --color-orb-2: rgb(247 221 204 / 0.68);
+  --color-orb-3: rgb(192 222 246 / 0.68);
 
   /* Drag-to-grade quadrant tints. Used only on the highlighted quadrant, always with a text label. */
   --color-grade-again: #ef4444;
@@ -39,11 +73,19 @@
   --color-grade-good: #3b82f6;
   --color-grade-easy: #22c55e;
 
-  /* Type scale: size / line height. rem, so the browser's default text size scales it (1rem = 16px by default). */
+  /* Type scale: size / line height, in rem so the browser's text size scales it. Nothing readable is under 12px. */
+  --text-greeting: 2.75rem;
+  --text-greeting--line-height: 1.02;
+  --text-card: 2.5rem;
+  --text-card--line-height: 1.08;
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.05;
   --text-display: 2rem;
-  --text-display--line-height: 2.375rem;
+  --text-display--line-height: 1.1;
   --text-h1: 1.75rem;
   --text-h1--line-height: 2.125rem;
+  --text-section: 1.5rem;
+  --text-section--line-height: 1.15;
   --text-h2: 1.375rem;
   --text-h2--line-height: 1.75rem;
   --text-h3: 1.125rem;
@@ -54,26 +96,194 @@
   --text-body-sm--line-height: 1.125rem;
   --text-label: 0.75rem;
   --text-label--line-height: 1rem;
-  --text-caption: 0.6875rem;
-  --text-caption--line-height: 0.875rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
   --text-quadrant: 2.75rem;
   --text-quadrant--line-height: 3rem;
 
-  /* 4 pt spacing scale (0.25rem); `p-5` etc. use --spacing, `inset` is the 20 pt page inset */
+  /* 4 pt spacing scale; `inset` is the 20 pt page inset; `dock` is the bottom clearance above floating bars. */
   --spacing: 0.25rem;
   --spacing-inset: 1.25rem;
+  --spacing-dock: 7.25rem;
 
+  /* Squircle radii */
   --radius-bar: 6px;
   --radius-row: 16px;
   --radius-input: 16px;
-  --radius-card: 20px;
-  --radius-feature: 24px;
-  --radius-pill: 999px;
+  --radius-tile: 18px;
+  --radius-card: 22px;
+  --radius-feature: 28px;
+  --radius-pill: 9999px;
 
-  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.035);
-  --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.08);
+  --shadow-card: 0 10px 30px -10px rgb(18 24 40 / 0.09), 0 2px 8px -2px rgb(18 24 40 / 0.05);
+  --shadow-floating: 0 14px 36px -10px rgb(18 24 40 / 0.16), 0 2px 8px -2px rgb(18 24 40 / 0.06);
+  --shadow-hero: 0 18px 40px -14px rgb(0 0 0 / 0.28);
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Values that are not Tailwind utilities but follow the theme. */
+:root {
+  --canvas-rgb: 243, 245, 249;
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(17 19 24 / 0.04);
+  --hero-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-blur-strong: blur(30px) saturate(190%);
+  --glass-blur-dock: blur(32px) saturate(200%);
+}
+
+/* Dark glass: overrides the same tokens, selected by ui/theme.ts via <html data-theme="dark">. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas-rgb: 12, 14, 20;
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.3);
+  --hero-highlight: inset 0 1px 0 rgb(255 255 255 / 0.28);
+
+  --color-background: #0c0e14;
+  --color-surface: rgb(28 32 44 / 0.62);
+  --color-surface-strong: rgb(34 39 54 / 0.84);
+  --color-surface-secondary: rgb(255 255 255 / 0.08);
+  --color-surface-tertiary: rgb(255 255 255 / 0.13);
+  --color-glass-border: rgb(255 255 255 / 0.15);
+  --color-divider-subtle: rgb(255 255 255 / 0.12);
+
+  --color-text-primary: #f5f7fb;
+  --color-text-secondary: #c4cad8;
+  --color-text-tertiary: #aab1c1;
+
+  --color-icon-primary: #f5f7fb;
+  --color-icon-secondary: #c4cad8;
+
+  --color-action-primary: #f2f4f8;
+  --color-action-primary-text: #12141a;
+
+  --color-progress-track: rgb(255 255 255 / 0.14);
+  --color-progress-fill: #f2f4f8;
+  --color-nav-inactive: #c4cad8;
+  --color-field-edge: #7d8598;
+  --color-overlay: rgb(0 0 0 / 0.55);
+
+  --color-hero: rgb(24 29 44 / 0.88);
+  --color-hero-border: rgb(255 255 255 / 0.22);
+  --color-hero-subtext: #cfd5e3;
+
+  --color-dock: rgb(22 26 36 / 0.82);
+  --color-pill: rgb(255 255 255 / 0.15);
+
+  --color-orange: #ff824a;
+  --color-orange-dot: #ff7a3d;
+  --color-orange-soft: rgb(255 130 74 / 0.16);
+  --color-on-orange: #12141a;
+  --color-hard: #2a3040;
+  --color-hard-text: #f2f4f8;
+
+  --color-orb-1: rgb(68 82 148 / 0.38);
+  --color-orb-2: rgb(42 78 114 / 0.34);
+  --color-orb-3: rgb(94 62 126 / 0.3);
+
+  --shadow-card: 0 14px 36px -10px rgb(0 0 0 / 0.6), 0 2px 10px -2px rgb(0 0 0 / 0.4);
+  --shadow-floating: 0 14px 36px -10px rgb(0 0 0 / 0.7), 0 2px 10px -2px rgb(0 0 0 / 0.45);
+  --shadow-hero: 0 18px 40px -14px rgb(0 0 0 / 0.6);
+}
+
+/* Reduce transparency (Settings toggle or the OS setting): solid, slightly tinted surfaces and no blur. */
+html.reduce-transparency {
+  --glass-highlight: none;
+  --glass-blur: none;
+  --glass-blur-strong: none;
+  --glass-blur-dock: none;
+  --color-surface: #ffffff;
+  --color-surface-strong: #f7f8fb;
+  --color-glass-border: #d4d9e4;
+  --color-divider-subtle: #cbd1de;
+  --color-hero: #14161d;
+  --color-hero-border: #2b303e;
+  --color-dock: #ffffff;
+  --shadow-card: 0 2px 8px rgb(17 19 24 / 0.06);
+}
+html[data-theme="dark"].reduce-transparency {
+  --color-surface: #171a23;
+  --color-surface-strong: #1e222e;
+  --color-glass-border: #2e3446;
+  --color-divider-subtle: #32394c;
+  --color-hero: #202535;
+  --color-hero-border: #3b435a;
+  --color-dock: #171a23;
+  --shadow-card: 0 4px 12px rgb(0 0 0 / 0.45);
+}
+
+/* ---------- Glass surfaces ---------- */
+@utility glass {
+  background: var(--color-surface);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: var(--shadow-card), var(--glass-highlight);
+}
+/* Flashcards, sheets, menus. */
+@utility glass-strong {
+  background: var(--color-surface-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: var(--shadow-card), var(--glass-highlight);
+}
+/* Smoked obsidian hero card on Home. */
+@utility glass-hero {
+  background: var(--color-hero);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--color-hero-border);
+  box-shadow: var(--shadow-hero), var(--hero-highlight);
+  color: var(--color-hero-text);
+}
+@utility glass-dock {
+  background: var(--color-dock);
+  backdrop-filter: var(--glass-blur-dock);
+  -webkit-backdrop-filter: var(--glass-blur-dock);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: var(--shadow-floating), var(--glass-highlight);
+}
+/* Soft fade behind the floating dock and sticky bottom buttons, so content never collides with them. */
+@utility bottom-scrim {
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(var(--canvas-rgb), 0.96) 0%,
+    rgba(var(--canvas-rgb), 0.78) 55%,
+    rgba(var(--canvas-rgb), 0) 100%
+  );
+}
+/* Press feedback: interactive cards and buttons sink slightly. */
+@utility tactile {
+  transition:
+    transform 240ms var(--ease-spring),
+    background-color 220ms ease,
+    opacity 200ms ease;
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+/* Numbers: counts, dates, intervals, percentages. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe-area helpers */
+@utility pt-safe {
+  /* Extra 12px keeps content clear of the iOS status bar edge. */
+  padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* Bottom clearance for scrollable screens with a floating dock or sticky CTA (116px). */
+@utility pb-dock {
+  padding-bottom: calc(var(--spacing-dock) + env(safe-area-inset-bottom));
+}
+
+/* ---------- Base ---------- */
 html,
 body,
 #root {
@@ -82,6 +292,8 @@ body,
 
 /* Phone-width column. On tablets and desktops the app stays one centred 480px column on the canvas. */
 #root {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 30rem;
   margin-inline: auto;
@@ -97,6 +309,16 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
   font-variant-numeric: tabular-nums;
+  transition:
+    background-color 400ms var(--ease-spring),
+    color 300ms var(--ease-spring);
+}
+
+/* Instrument Serif ships one weight; never fake-bold it. */
+.font-serif {
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-synthesis: none;
 }
 
 /* Inputs must be >= 16px so iOS Safari does not zoom on focus, even if the user's default text size is smaller. */
@@ -113,6 +335,16 @@ select {
   font-family: inherit;
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+html {
+  caret-color: var(--color-text-primary);
+  scrollbar-color: var(--color-surface-tertiary) transparent;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-text-primary);
   outline-offset: 2px;
@@ -127,21 +359,89 @@ h1[tabindex="-1"]:focus {
   background: color-mix(in srgb, var(--color-text-primary) 18%, transparent);
 }
 
-/* Card flip: 300 ms 3D rotation; a 200 ms cross-fade when the user prefers reduced motion. */
+/* ---------- Ambient pastel mesh (ui/AmbientMesh.tsx) ---------- */
+.ambient-mesh {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 300ms ease;
+}
+.reduce-transparency .ambient-mesh {
+  opacity: 0.25;
+}
+.orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(66px);
+  will-change: transform;
+  animation: orb-float 18s ease-in-out infinite alternate;
+}
+.orb-1 {
+  width: 290px;
+  height: 290px;
+  top: -65px;
+  right: -55px;
+  background: var(--color-orb-1);
+}
+.orb-2 {
+  width: 270px;
+  height: 270px;
+  top: 38%;
+  left: -85px;
+  background: var(--color-orb-2);
+  animation-delay: -6s;
+  animation-duration: 22s;
+}
+.orb-3 {
+  width: 250px;
+  height: 250px;
+  bottom: -45px;
+  right: -45px;
+  background: var(--color-orb-3);
+  animation-delay: -10s;
+  animation-duration: 20s;
+}
+@keyframes orb-float {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(20px, 16px) scale(1.07); }
+  100% { transform: translate(-14px, 24px) scale(0.96); }
+}
+/* On wide screens the orbs follow the centred column instead of the window edges. */
+@media (min-width: 30rem) {
+  .ambient-mesh {
+    left: 50%;
+    width: 30rem;
+    transform: translateX(-50%);
+    overflow: visible;
+  }
+}
+
+/* ---------- Screen entrance ---------- */
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* `backwards`, not `both`: a transform left on the screen after the animation would make it the containing block
+   for position: fixed, and the sticky Study bar and dock would stop pinning to the viewport. */
+.screen-enter {
+  animation: screen-in 360ms var(--ease-spring) backwards;
+}
+
+/* ---------- 3D card flip (0.56s spring) ---------- */
 .flip-scene {
-  perspective: 1200px;
+  perspective: 1400px;
   transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-/* Press feedback before the flip starts. Scale is movement, so it is skipped for reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  .flip-scene:active {
-    transform: scale(0.98);
-  }
+/* Press feedback before the flip starts. */
+.flip-scene:active {
+  transform: scale(0.98);
 }
 .flip-inner {
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 250ms cubic-bezier(0.77, 0, 0.175, 1);
+  transition: transform 560ms var(--ease-spring);
 }
 .flip-inner[data-flipped="true"] {
   transform: rotateY(180deg);
@@ -154,95 +454,66 @@ h1[tabindex="-1"]:focus {
   transform: rotateY(180deg);
 }
 
+/* Upcoming card peeking behind the active one in review. */
+/* Scaled from the bottom edge and clipped to the strip below the active card, so it never shows through the
+   translucent card face. */
+.stack-peek {
+  transform-origin: 50% 100%;
+  transform: translateY(12px) scale(0.95);
+  clip-path: inset(calc(100% - 28px) 0 0 0);
+  opacity: 0.72;
+}
+
+/* ---------- Reduced motion: OS setting or the in-app toggle (html.reduce-motion) ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .flip-scene:active { transform: none; }
   .flip-inner,
-  .flip-inner[data-flipped="true"] {
-    transform: none;
-    transform-style: flat;
-  }
+  .flip-inner[data-flipped="true"] { transform: none; transform-style: flat; }
   .flip-face,
-  .flip-face-back {
-    transform: none;
-    backface-visibility: visible;
-    transition: opacity 200ms linear !important;
-  }
-  .flip-face {
-    opacity: 1;
-  }
-  .flip-face-back {
-    opacity: 0;
-  }
-  .flip-inner[data-flipped="true"] .flip-face {
-    opacity: 0;
-  }
-  .flip-inner[data-flipped="true"] .flip-face-back {
-    opacity: 1;
-  }
+  .flip-face-back { transform: none; backface-visibility: visible; transition: opacity 200ms linear !important; }
+  .flip-face { opacity: 1; }
+  .flip-face-back { opacity: 0; }
+  .flip-inner[data-flipped="true"] .flip-face { opacity: 0; }
+  .flip-inner[data-flipped="true"] .flip-face-back { opacity: 1; }
 }
-
-/* Dark theme: overrides the same tokens, selected by ui/theme.ts via <html data-theme="dark">. */
-html[data-theme="dark"] {
-  color-scheme: dark;
-
-  --color-background: #0f0f0f;
-  --color-surface: #1c1c1c;
-  --color-surface-secondary: #272727;
-  --color-surface-tertiary: #323232;
-
-  --color-text-primary: #f2f2f2;
-  --color-text-secondary: #b3b3b3;
-  --color-text-tertiary: #959595;
-
-  --color-icon-primary: #f2f2f2;
-  --color-icon-secondary: #b3b3b3;
-
-  --color-action-primary: #f2f2f2;
-  --color-action-primary-text: #171717;
-
-  --color-divider-subtle: #2c2c2c;
-  --color-progress-track: #333333;
-  --color-progress-fill: #e8e8e8;
-  --color-nav-inactive: #909090;
-  --color-field-edge: #7a7a7a;
-  --color-overlay: rgb(0 0 0 / 0.55);
-
-  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.35);
-  --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.5);
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
+html.reduce-motion .flip-scene:active { transform: none; }
+html.reduce-motion .flip-inner,
+html.reduce-motion .flip-inner[data-flipped="true"] { transform: none; transform-style: flat; }
+html.reduce-motion .flip-face,
+html.reduce-motion .flip-face-back { transform: none; backface-visibility: visible; transition: opacity 200ms linear !important; }
+html.reduce-motion .flip-face { opacity: 1; }
+html.reduce-motion .flip-face-back { opacity: 0; }
+html.reduce-motion .flip-inner[data-flipped="true"] .flip-face { opacity: 0; }
+html.reduce-motion .flip-inner[data-flipped="true"] .flip-face-back { opacity: 1; }
 
-/* Safe-area helpers (see DESIGN.md section 3) */
-@utility pt-safe {
-  /* Extra 12px keeps content clear of the iOS top blur ("glass") edge. */
-  padding-top: calc(env(safe-area-inset-top) + 0.75rem);
-}
-@utility pb-safe {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-/* Bottom sheet: slide up over a fading scrim, and the reverse on close. */
+/* ---------- Sheets and popovers ---------- */
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
 @keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes scrim-out { from { opacity: 1; } to { opacity: 0; } }
 .sheet-scrim { animation: scrim-in 250ms ease-out both; }
-.sheet-panel { animation: sheet-up 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+.sheet-panel { animation: sheet-up 340ms var(--ease-spring) both; }
 .sheet-scrim.sheet-out { animation: scrim-out 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .sheet-scrim.sheet-out .sheet-panel { animation: sheet-down 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 
-/* Small popover under a header button: fades and scales in from its top-right corner. */
+/* Small popover under a header button: fades and scales in from its top corner. */
 @keyframes popover-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
 .popover-in { transform-origin: top right; animation: popover-in 160ms ease-out both; }
-
-/* Pile cards (ui/ScrollStack.tsx): the card's text fades in as the pile fans out. The button stays in place, so taps still work. */
-.stack-card > * > * {
-  opacity: var(--stack-content, 1);
-}
+.popover-in-left { transform-origin: top left; animation: popover-in 160ms ease-out both; }
 
 /* Cram mode intro: the bolt fades in, then the title and copy rise a few pixels. One quiet moment, no flash or shake. */
 @keyframes cram-in {

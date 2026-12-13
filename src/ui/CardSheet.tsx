@@ -61,7 +61,7 @@ export function CardSheet({ deckId, card, onClose, onSaved }: Props) {
           onChange={(e) => setFront(e.target.value)}
           maxLength={MAX_CARD_CHARS}
           rows={3}
-          className={`mt-1 block w-full resize-y rounded-input bg-surface-secondary p-3 placeholder:text-text-tertiary ${fieldEdge}`}
+          className={`mt-1 block w-full resize-y rounded-input bg-surface-strong p-3 outline-none ${fieldEdge}`}
         />
       </div>
       <div>
@@ -74,20 +74,20 @@ export function CardSheet({ deckId, card, onClose, onSaved }: Props) {
           onChange={(e) => setBack(e.target.value)}
           maxLength={MAX_CARD_CHARS}
           rows={4}
-          className={`mt-1 block w-full resize-y rounded-input bg-surface-secondary p-3 placeholder:text-text-tertiary ${fieldEdge}`}
+          className={`mt-1 block w-full resize-y rounded-input bg-surface-strong p-3 outline-none ${fieldEdge}`}
         />
       </div>
       {error && (
-        <p role="alert" className="text-body-sm">
+        <p role="alert" className="text-body-sm text-orange">
           {error}
         </p>
       )}
       <button type="button" onClick={save} disabled={busy} className={primaryButton}>
-        Save
+        {card ? "Update card" : "Save card"}
       </button>
       {!card && (
         <button type="button" onClick={saveAndNext} disabled={busy} className={secondaryButton}>
-          Save and add another
+          Save &amp; add another
         </button>
       )}
       {card && (

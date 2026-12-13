@@ -10,10 +10,13 @@ import {
   type BackupFile,
   type ImportMode,
 } from "../data/backup";
+import { getBooleanSetting, PREF_KEYS, setSetting } from "../data/settings";
 import { getStoragePersistence, type StoragePersistence } from "../data/storage";
 import { db, type Deck } from "../db/db";
-import { primaryButton, secondaryButton } from "./buttons";
+import { dangerButton, primaryButton, secondaryButton, tintButton } from "./buttons";
+import { SettingsGroup } from "./SettingsGroup";
 import { Sheet } from "./Sheet";
+import { Toggle } from "./Toggle";
 
 interface Props {
   lastExportAt?: number;
@@ -35,11 +38,13 @@ export function DataPanel({ lastExportAt, onChanged }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [reminder, setReminder] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
     setDecks(await db.decks.orderBy("name").toArray());
     setPersistence(await getStoragePersistence());
+    setReminder((await getBooleanSetting(PREF_KEYS.backupReminder)) !== false);
   }, []);
 
   useEffect(() => {
@@ -102,26 +107,16 @@ export function DataPanel({ lastExportAt, onChanged }: Props) {
   }
 
   return (
-    <section aria-labelledby="data-heading" className="rounded-card bg-surface p-4 shadow-card">
-      <h2 id="data-heading" className="text-h3 font-semibold">
-        Backup & data
-      </h2>
-      <p className="mt-1 text-body-sm text-text-secondary">
-        Everything stays on your device. A backup file is your safety net, and it isn't encrypted.
-      </p>
-      <p className="mt-2 text-body-sm text-text-secondary">
-        Last backup: {lastExportAt ? fmtDate(lastExportAt) : "never"}
-        {persistence === "persisted" && " · Storage protected"}
-        {persistence === "not-persisted" && " · Your browser may clear data, so back up often"}
-      </p>
-
-      <div className="mt-4 space-y-2">
-        <button type="button" onClick={onExport} disabled={busy} className={primaryButton}>
-          Export backup
-        </button>
-        <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} className={secondaryButton}>
-          Import backup
-        </button>
+    <SettingsGroup title="Backup">
+      <div className="space-y-3 p-3">
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={onExport} disabled={busy} className={tintButton}>
+            Export library
+          </button>
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} className={tintButton}>
+            Import library
+          </button>
+        </div>
         <input
           ref={fileInput}
           type="file"
@@ -130,21 +125,42 @@ export function DataPanel({ lastExportAt, onChanged }: Props) {
           aria-label="Choose a Kip backup file"
           onChange={(e) => void onFilePicked(e.target.files?.[0])}
         />
+        <p className="px-1 text-label text-text-secondary">
+          A backup file is your safety net, and it isn't encrypted.
+          {persistence === "persisted" && " Storage is protected on this device."}
+          {persistence === "not-persisted" && " Your browser may clear data, so back up often."}
+        </p>
+        <p role="status" className="px-1 text-body-sm font-semibold empty:hidden">
+          {message}
+        </p>
       </div>
+      <div className="flex min-h-13 items-center justify-between gap-3 px-4 text-body-sm">
+        <span className="text-text-secondary">Last backup</span>
+        <span className="num font-semibold">{lastExportAt ? fmtDate(lastExportAt) : "Never"}</span>
+      </div>
+      <Toggle
+        label="Backup reminder"
+        description="A gentle nudge on Home when it's been a while"
+        checked={reminder}
+        onChange={(on) => {
+          setReminder(on);
+          void setSetting(PREF_KEYS.backupReminder, on).then(onChanged);
+        }}
+      />
 
       {decks.length > 0 && (
-        <div className="mt-5">
-          <h3 className="text-label font-semibold text-text-secondary">Export a deck as CSV</h3>
+        <div className="px-4 py-3">
+          <h3 className="text-body font-semibold">Export a deck as CSV</h3>
           <ul className="mt-2 space-y-2">
             {decks.map((deck) => (
               <li key={deck.id} className="flex items-center justify-between gap-3 rounded-row bg-surface-secondary pl-4">
-                <span className="min-w-0 break-words text-body">{deck.name}</span>
+                <span className="min-w-0 break-words text-body-sm">{deck.name}</span>
                 <button
                   type="button"
                   onClick={() => onDeckCsv(deck)}
                   disabled={busy}
                   aria-label={`Export ${deck.name} as CSV`}
-                  className="min-h-11 shrink-0 rounded-row px-4 text-body font-semibold disabled:opacity-50"
+                  className="tactile num min-h-11 shrink-0 rounded-row px-4 text-label font-semibold disabled:opacity-45"
                 >
                   CSV
                 </button>
@@ -154,20 +170,14 @@ export function DataPanel({ lastExportAt, onChanged }: Props) {
         </div>
       )}
 
-      <div className="mt-5">
-        <button
-          type="button"
-          onClick={() => setDialog({ kind: "clear", step: 1 })}
-          disabled={busy}
-          className="min-h-11 rounded-row px-1 text-body font-semibold text-text-primary underline disabled:opacity-50"
-        >
-          Clear all data
-        </button>
-      </div>
-
-      <p role="status" className="mt-3 text-body-sm text-text-primary empty:hidden">
-        {message}
-      </p>
+      <button
+        type="button"
+        onClick={() => setDialog({ kind: "clear", step: 1 })}
+        disabled={busy}
+        className="flex min-h-13 w-full items-center px-4 text-left text-body font-semibold text-orange disabled:opacity-45"
+      >
+        Clear all data
+      </button>
 
       {dialog?.kind === "import" && <ImportSheet dialog={dialog} setDialog={setDialog} onImport={doImport} onClose={closeDialog} />}
 
@@ -191,7 +201,7 @@ export function DataPanel({ lastExportAt, onChanged }: Props) {
           <p className="text-body text-text-secondary">
             Everything will be deleted for good unless you have a backup file. Delete it all?
           </p>
-          <button type="button" onClick={doClear} className={primaryButton}>
+          <button type="button" onClick={doClear} className={dangerButton}>
             Delete everything
           </button>
           <button type="button" onClick={closeDialog} className={secondaryButton}>
@@ -199,7 +209,7 @@ export function DataPanel({ lastExportAt, onChanged }: Props) {
           </button>
         </Sheet>
       )}
-    </section>
+    </SettingsGroup>
   );
 }
 
@@ -220,7 +230,7 @@ function ImportSheet({ dialog, setDialog, onImport, onClose }: ImportSheetProps)
         <p className="text-body text-text-secondary">
           Your current decks, cards and review history will be deleted and replaced by the backup. This can't be undone.
         </p>
-        <button type="button" onClick={() => onImport(backup, "replace")} className={primaryButton}>
+        <button type="button" onClick={() => onImport(backup, "replace")} className={dangerButton}>
           Replace my library
         </button>
         <button type="button" onClick={() => setDialog({ ...dialog, confirmReplace: false })} className={secondaryButton}>

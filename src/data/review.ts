@@ -285,3 +285,41 @@ export function cramHint(rating: Grade, streak: number): string {
   if (offset === null) return "Done";
   return `${offset} cards later`;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Practice modes (One pass, Endless): every active card, never written to the FSRS schedule or the
+ * review log. One pass shows each card once in deck order. Endless shuffles and loops until stopped.
+ * ------------------------------------------------------------------------------------------- */
+
+/** Fisher–Yates shuffle into a new array. */
+export function shuffled<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+export async function buildPracticeQueue(deckId: string, order: "deck" | "shuffle"): Promise<Card[]> {
+  const cards = await db.cards.where("deckId").equals(deckId).filter((c) => c.status === "active").toArray();
+  if (order === "shuffle") return shuffled(cards);
+  return cards.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+}
+
+/** Endless mode: how many cards later a card returns after each answer. Good and Easy go to the end of the loop. */
+const ENDLESS_AGAIN_GAP = 3;
+const ENDLESS_HARD_GAP = 6;
+
+export function endlessOffset(rating: Grade, queueLength: number): number {
+  if (rating === 1) return Math.min(ENDLESS_AGAIN_GAP, queueLength);
+  if (rating === 2) return Math.min(ENDLESS_HARD_GAP, queueLength);
+  return queueLength;
+}
+
+/** Grade sub-label in practice modes. */
+export function practiceHint(mode: "onepass" | "endless", rating: Grade, queueLength: number): string {
+  if (mode === "onepass") return rating === 1 ? "Missed" : "Next";
+  const offset = endlessOffset(rating, queueLength);
+  return offset >= queueLength ? "Later" : `${offset} later`;
+}

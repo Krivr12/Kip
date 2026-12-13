@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Outline icons (Lucide-style, 24px grid, 2px stroke). DESIGN.md section 10. Decorative: aria-hidden. */
+/** Outline icons (Lucide-style, 24px grid, 2px stroke). Decorative: aria-hidden. */
 function Icon({ children, className = "size-5" }: { children: ReactNode; className?: string }) {
   return (
     <svg
@@ -130,5 +130,25 @@ export const ChevronLeftIcon = (p: P) => (
 export const BoltIcon = (p: P) => (
   <Icon {...p}>
     <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+  </Icon>
+);
+export const CheckIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M20 6 9 17l-5-5" />
+  </Icon>
+);
+/** Study mode picker. */
+export const SlidersIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 6h16" />
+    <path d="M4 12h10" />
+    <path d="M4 18h14" />
+  </Icon>
+);
+export const TrashIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M3 6h18" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
   </Icon>
 );

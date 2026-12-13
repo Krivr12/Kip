@@ -1,14 +1,9 @@
 import type { DeckRow } from "../data/deckRows";
-import ScrollStack, { ScrollStackItem } from "./ScrollStack";
 import { ChevronRightIcon } from "./icons";
 
 interface Props {
   decks: DeckRow[];
   onOpenDeck: (deckId: string) => void;
-  /** Keep the first three decks flat and pile the rest below them (Decks tab). */
-  stack?: boolean;
-  /** Viewport y where the pile fans out fully: the bottom of the sticky header. */
-  stackTop?: number;
 }
 
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
@@ -27,45 +22,37 @@ export function studiedLabel(lastStudiedAt: number | undefined, now = Date.now()
   return `Studied ${days}d ago`;
 }
 
-/** The tappable content of a deck card. */
-function DeckCardButton({ deck, onOpenDeck }: { deck: DeckRow; onOpenDeck: (deckId: string) => void }) {
+/** Frosted deck rows, shared by Home (top two) and the Decks tab (agent-docs/DESIGN.md §7). */
+export function DeckList({ decks, onOpenDeck }: Props) {
   return (
-    <button
-      type="button"
-      onClick={() => onOpenDeck(deck.id)}
-      className="flex min-h-20 w-full min-w-0 items-center gap-3 px-4 py-3.5 text-left"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block break-words text-h2 font-extrabold">{deck.name}</span>
-        <span className="block text-body-sm text-text-secondary">{plural(deck.cardCount, "card")}</span>
-        <span className="block text-caption text-text-tertiary">{studiedLabel(deck.lastStudiedAt)}</span>
-      </span>
-      <ChevronRightIcon className="size-5 shrink-0 text-icon-secondary" />
-    </button>
-  );
-}
-
-/** Deck list shared by Home (flat cards) and the Decks tab (flat top cards plus a pile below). */
-export function DeckList({ decks, onOpenDeck, stack = false, stackTop = 0 }: Props) {
-  if (!stack) {
-    return (
-      <ul className="space-y-3">
-        {decks.map((d) => (
-          <li key={d.id} className="rounded-card bg-surface shadow-card">
-            <DeckCardButton deck={d} onOpenDeck={onOpenDeck} />
-          </li>
-        ))}
-      </ul>
-    );
-  }
-
-  return (
-    <ScrollStack flatCount={3} stackTop={stackTop}>
-      {decks.map((d) => (
-        <ScrollStackItem key={d.id} className="rounded-card bg-surface shadow-card">
-          <DeckCardButton deck={d} onOpenDeck={onOpenDeck} />
-        </ScrollStackItem>
+    <ul className="space-y-2.5">
+      {decks.map((deck) => (
+        <li key={deck.id}>
+          <button
+            type="button"
+            onClick={() => onOpenDeck(deck.id)}
+            className="tactile glass flex min-h-18 w-full min-w-0 items-center gap-3 rounded-card px-4 py-3.5 text-left"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block break-words font-serif text-section">{deck.name}</span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-label text-text-secondary">
+                <span className="num">{plural(deck.cardCount, "card")}</span>
+                {deck.dueCount > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="num">{deck.dueCount.toLocaleString()} due</span>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                <span>{studiedLabel(deck.lastStudiedAt)}</span>
+              </span>
+            </span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-pill">
+              <ChevronRightIcon className="size-4 text-icon-primary" />
+            </span>
+          </button>
+        </li>
       ))}
-    </ScrollStack>
+    </ul>
   );
 }
